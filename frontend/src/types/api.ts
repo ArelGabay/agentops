@@ -71,6 +71,19 @@ export type DashboardTopAgent = {
   trace_count: number;
 };
 
+export type AgentSummary = {
+  agent_id: string;
+  name: string;
+  environment: string;
+  trace_count: number;
+  success_rate: number;
+  average_latency_ms: number | null;
+  last_trace_started_at: string | null;
+  last_trace_status: string | null;
+  total_tokens: number;
+  total_cost: string;
+};
+
 export type DashboardTimeSeriesPoint = {
   date: string;
   trace_count: number;

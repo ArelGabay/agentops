@@ -1,4 +1,5 @@
 import {
+  AgentSummary,
   DashboardSummary,
   EvaluationRead,
   SettingsSummary,
@@ -24,6 +25,10 @@ export function getEvaluations(limit = 25) {
 
 export function getDashboardSummary() {
   return apiGet<DashboardSummary>("/dashboard/summary");
+}
+
+export function getAgentsSummary() {
+  return apiGet<AgentSummary[]>("/agents/summary");
 }
 
 export function getSettingsSummary() {

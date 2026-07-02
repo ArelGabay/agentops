@@ -3,11 +3,13 @@ import {
   ChartNoAxesCombined,
   LayoutDashboard,
   Settings,
+  Users,
 } from "lucide-react";
 import { NavLink } from "react-router-dom";
 
 const navItems = [
   { label: "Dashboard", href: "/dashboard", icon: LayoutDashboard },
+  { label: "Agents", href: "/agents", icon: Users },
   { label: "Traces", href: "/traces", icon: Activity },
   { label: "Evaluations", href: "/evaluations", icon: ChartNoAxesCombined },
   { label: "Settings", href: "/settings", icon: Settings },

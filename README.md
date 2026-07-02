@@ -15,7 +15,7 @@ Completed:
 - FastAPI backend with MVC-style route, controller, service, repository, schema, and model layers
 - PostgreSQL persistence for agents, traces, spans, evaluations, and tool calls
 - Trace, span, evaluation, list, detail, and dashboard summary API endpoints
-- React dashboard, traces list, trace details, evaluations, and settings pages
+- React dashboard, traces list, trace details, evaluations, settings, and agents pages
 - Typed frontend API services and React Query hooks for backend-backed data
 - Dashboard aggregation endpoint with summary metrics, status counts, top agents, recent traces, and time-series data
 - Local editable Python SDK package with trace/span helpers and optional LangChain callback integration
@@ -127,6 +127,7 @@ These screenshots are captured from the current running app with backend-backed 
 ### Frontend
 
 - Dashboard page
+- Agents page
 - Traces list page
 - Trace details page
 - Evaluations page
@@ -489,7 +490,7 @@ V2 is on track when the app feels complete in its current scope, the SDK and bac
 - [x] Frontend accessibility and keyboard navigation pass
 - [x] Test coverage expansion for frontend data states
 - [x] Trace and evaluation analytics improvements
-- [ ] Agents page read-only overview
+- [x] Agents page read-only overview
 - [ ] Read-only tools and integrations overview
 - [ ] Settings API tests and validation coverage
 - [ ] API and SDK documentation polish
@@ -500,11 +501,11 @@ V2 is on track when the app feels complete in its current scope, the SDK and bac
 
 ## Next Milestone
 
-The next engineering milestone is agents page read-only overview:
+The next engineering milestone is read-only tools and integrations overview:
 
-- add a real implemented Agents surface instead of leaving that product area hidden
-- keep it read-only and honest, using existing backend data where possible
-- make the V2 navigation feel even more complete without inventing edit flows too early
+- add real implemented Tools and Integrations surfaces instead of leaving those product areas hidden
+- keep them read-only and honest, using existing backend data and capability states where possible
+- continue making the V2 navigation feel complete without inventing edit flows too early
 
 ## Project Philosophy
 

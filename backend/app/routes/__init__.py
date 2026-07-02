@@ -4,6 +4,7 @@ from app.routes.span_routes import router as span_router
 from app.routes.trace_routes import router as trace_router
 from app.routes.dashboard_routes import router as dashboard_router
 from app.routes.settings_routes import router as settings_router
+from app.routes.agent_routes import router as agent_router
 
 __all__ = [
     "health_router",
@@ -11,5 +12,6 @@ __all__ = [
     "span_router",
     "trace_router",
     "dashboard_router",
+    "agent_router",
     "settings_router",
 ]

@@ -1,10 +1,14 @@
 from datetime import UTC, datetime
+from typing import TYPE_CHECKING
 from uuid import uuid4
 
 from sqlalchemy import DateTime, String
-from sqlalchemy.orm import Mapped, mapped_column
+from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.database import Base
+
+if TYPE_CHECKING:
+    from app.models.trace import Trace
 
 
 class Agent(Base):
@@ -18,3 +22,4 @@ class Agent(Base):
         nullable=False,
         default=lambda: datetime.now(UTC),
     )
+    traces: Mapped[list["Trace"]] = relationship(back_populates="agent")
