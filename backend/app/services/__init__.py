@@ -6,6 +6,7 @@ from app.services.trace_service import get_recent_traces, get_trace_detail, inge
 from app.services.dashboard_service import get_dashboard_summary
 from app.services.settings_service import get_settings_summary, save_settings_preferences
 from app.services.demo_seed_service import DemoSeedSummary, seed_demo_data
+from app.services.agent_service import get_agents_summary
 
 __all__ = [
     "get_health_status",
@@ -17,6 +18,7 @@ __all__ = [
     "ingest_span",
     "ingest_trace",
     "get_dashboard_summary",
+    "get_agents_summary",
     "get_settings_summary",
     "save_settings_preferences",
     "DemoSeedSummary",

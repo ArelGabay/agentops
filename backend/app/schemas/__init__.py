@@ -1,3 +1,4 @@
+from app.schemas.agent_schema import AgentSummaryResponse
 from app.schemas.evaluation_schema import (
     EvaluationCreate,
     EvaluationReadResponse,
@@ -29,6 +30,7 @@ from app.schemas.settings_schema import (
 )
 
 __all__ = [
+    "AgentSummaryResponse",
     "EvaluationCreate",
     "EvaluationResponse",
     "EvaluationReadResponse",
