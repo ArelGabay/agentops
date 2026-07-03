@@ -52,10 +52,13 @@ This local demo includes:
 - PostgreSQL database through Docker Compose
 - React + TypeScript frontend
 - Dashboard with backend aggregation data
+- Agents page with backend-backed summary data
+- Tools page with honest read-only product framing
 - Traces table with search and filters
 - Trace details page with spans
 - Evaluations page with real backend data
-- Settings page with backend-backed capability state
+- Integrations page with backend-backed capability state
+- Settings page with persisted workspace preferences
 - Lightweight Python SDK
 - Optional LangChain callback integration
 - Backend API tests
@@ -239,6 +242,51 @@ The evaluations page shows:
 
 ---
 
+### Agents
+
+```txt
+http://127.0.0.1:5173/agents
+```
+
+The agents page shows:
+
+- agent summary rows from the backend
+- search by agent name, ID, or environment
+- aggregated trace counts
+- success rate
+- average latency
+- last activity and last status
+
+---
+
+### Integrations
+
+```txt
+http://127.0.0.1:5173/integrations
+```
+
+The integrations page shows:
+
+- backend-backed capability status
+- optional SDK and LangChain support visibility
+- honest unavailable states for API keys and delivery channels
+
+---
+
+### Tools
+
+```txt
+http://127.0.0.1:5173/tools
+```
+
+The tools page shows:
+
+- the current scope of tool observability
+- honest read-only product framing
+- clearly labeled gaps where tool activity browsing is not yet surfaced
+
+---
+
 ### Settings
 
 ```txt
@@ -247,9 +295,9 @@ http://127.0.0.1:5173/settings
 
 The settings page shows:
 
-- backend-backed platform state
-- capability status
-- workspace/environment summary
+- persisted workspace preferences
+- environment and appearance defaults
+- backend-backed unavailable configuration areas
 - unavailable V1 features clearly labeled as unavailable
 
 ---
@@ -305,10 +353,10 @@ npm run build
 npm run lint
 ```
 
-Expected backend test result:
+Expected backend test result shape:
 
 ```txt
-8 passed
+31 passed
 ```
 
 ---
@@ -338,7 +386,6 @@ AgentOps V1 intentionally does not include:
 - authentication
 - hosted production deployment
 - user/project isolation
-- editable settings persistence
 - billing
 - RBAC
 - OpenTelemetry support

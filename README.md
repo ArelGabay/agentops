@@ -244,6 +244,7 @@ Useful frontend commands:
 npm run dev
 npm run build
 npm run lint
+npm run test
 ```
 
 ## Backend Setup
@@ -283,10 +284,17 @@ Useful read endpoints:
 
 ```txt
 GET /dashboard/summary
+GET /agents/summary
 GET /settings/summary
 GET /traces?limit=100
 GET /traces/{trace_id}
 GET /evaluations?limit=100
+```
+
+Update workspace preferences:
+
+```txt
+PUT /settings/preferences
 ```
 
 Create a trace:
@@ -424,7 +432,7 @@ Created span: <span-id>
 Created evaluation: <evaluation-id>
 ```
 
-The SDK also includes an optional LangChain callback integration under `agentops.integrations.langchain`. LangChain is not installed by default; install it separately in the application that uses it. The V1 callback is intentionally lightweight and reports LangChain run events to the backend without adding batching, retries, OpenTelemetry, or automatic global instrumentation.
+The SDK also includes an optional LangChain callback integration under `agentops.integrations.langchain`. LangChain is not installed by default; install it separately in the application that uses it. The callback is intentionally lightweight and reports LangChain run events to the backend without adding batching, retries, OpenTelemetry, or automatic global instrumentation.
 
 ## Architecture Principles
 
@@ -495,7 +503,7 @@ V2 is on track when the app feels complete in its current scope, the SDK and bac
 - [x] Agents page read-only overview
 - [x] Read-only tools and integrations overview
 - [x] Settings API tests and validation coverage
-- [ ] API and SDK documentation polish
+- [x] API and SDK documentation polish
 - [ ] Provider-aware raw status capture and mapping
 - [ ] Dashboard time-range filters and comparisons
 - [ ] Portfolio case study write-up
@@ -503,11 +511,11 @@ V2 is on track when the app feels complete in its current scope, the SDK and bac
 
 ## Next Milestone
 
-The next engineering milestone is API and SDK documentation polish:
+The next engineering milestone is provider-aware raw status capture and mapping:
 
-- tighten API and SDK docs so setup, usage, and integration flows read clearly end to end
-- document the now-expanded product surface and current backend-backed behaviors accurately
-- improve recruiter and developer readability before the later V2 hardening milestones
+- preserve the raw provider status from incoming traces and spans
+- map provider-specific values into the normalized UI status set without losing source detail
+- keep ingestion validation clear while preparing for broader multi-provider support
 
 ## Project Philosophy
 
