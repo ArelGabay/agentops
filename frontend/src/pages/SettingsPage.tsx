@@ -1,19 +1,10 @@
-import {
-  BookOpen,
-  Building2,
-  ChevronRight,
-  Moon,
-  Plus,
-  Trash2,
-  Upload,
-} from "lucide-react";
+import { BookOpen, Building2, Moon, Trash2, Upload } from "lucide-react";
 import { useEffect, useState } from "react";
 import type { ReactNode } from "react";
 
 import { PageHeader } from "../components/layout/PageHeader";
 import { Button } from "../components/ui/Button";
 import { Card } from "../components/ui/Card";
-import { StatusBadge } from "../components/ui/StatusBadge";
 import { EmptyState } from "../components/ui/EmptyState";
 import { NoticeCard } from "../components/ui/NoticeCard";
 import { useSettingsSummary, useUpdateSettingsPreferences } from "../hooks";
@@ -82,66 +73,6 @@ function SelectInput({
   );
 }
 
-function IntegrationRow({
-  name,
-  status,
-  description,
-}: {
-  name: string;
-  status: "available" | "unavailable" | "optional";
-  description: string;
-}) {
-  return (
-    <div className="flex items-center justify-between gap-4 border-b border-app-border py-3 last:border-0">
-      <div className="flex min-w-0 items-center gap-3">
-        <span className="grid h-7 w-7 shrink-0 place-items-center rounded-lg bg-white/[0.06] text-xs font-semibold text-slate-200">
-          {name.slice(0, 2)}
-        </span>
-        <div className="min-w-0">
-          <span className="block truncate text-sm font-medium text-slate-100">
-            {name}
-          </span>
-          <p className="mt-0.5 truncate text-xs text-slate-500">
-            {description}
-          </p>
-        </div>
-      </div>
-      <div className="flex items-center gap-2">
-        <StatusBadge
-          status={capabilityStatusToBadgeStatus(status)}
-          label={formatCapabilityStatus(status)}
-        />
-      </div>
-    </div>
-  );
-}
-
-function capabilityStatusToBadgeStatus(
-  status: "available" | "unavailable" | "optional",
-) {
-  if (status === "available") {
-    return "success" as const;
-  }
-
-  if (status === "optional") {
-    return "in-progress" as const;
-  }
-
-  return "canceled" as const;
-}
-
-function formatCapabilityStatus(status: string) {
-  if (status === "available") {
-    return "Available";
-  }
-
-  if (status === "optional") {
-    return "Optional";
-  }
-
-  return "Unavailable";
-}
-
 export function SettingsPage() {
   const settingsQuery = useSettingsSummary();
 
@@ -208,7 +139,7 @@ export function SettingsPage() {
       <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
         <PageHeader
           title="Settings"
-          description="Manage your workspace, integrations, and platform preferences."
+          description="Manage your workspace preferences and platform defaults."
         />
 
         <div className="flex flex-wrap gap-3">
@@ -233,7 +164,7 @@ export function SettingsPage() {
         </NoticeCard>
       )}
 
-      <div className="mt-4 grid gap-4 xl:grid-cols-[1.3fr_0.85fr_0.85fr]">
+      <div className="mt-4 grid gap-4 xl:grid-cols-[1.3fr_0.95fr]">
         <div className="space-y-4">
           <Card aria-label="Workspace settings" className="p-5">
             <div className="mb-5 flex items-start justify-between gap-4">
@@ -407,66 +338,6 @@ export function SettingsPage() {
               title="Dimensions unavailable"
             />
           </Card>
-        </div>
-
-        <div className="space-y-4">
-          <Card aria-label="Integrations" className="p-5">
-            <h2 className="text-sm font-semibold text-white">Integrations</h2>
-            <p className="mt-1 text-sm text-slate-400">
-              Manage your connected services.
-            </p>
-
-            <div className="mt-4">
-              {settings?.capabilities.map((capability) => (
-                <IntegrationRow
-                  key={capability.name}
-                  name={capability.name}
-                  status={capability.status}
-                  description={capability.description}
-                />
-              ))}
-              {!settings && !isLoading && (
-                <EmptyState title="No configuration data available." />
-              )}
-            </div>
-
-            <Button className="mt-4 w-full" disabled variant="secondary">
-              Browse all integrations
-              <ChevronRight className="h-4 w-4" />
-            </Button>
-          </Card>
-
-          <Card aria-label="API keys" className="p-5">
-            <div className="mb-4 flex items-start justify-between gap-4">
-              <div>
-                <h2 className="text-sm font-semibold text-white">API Keys</h2>
-                <p className="mt-1 text-sm text-slate-400">
-                  Manage API keys for accessing AgentOps API.
-                </p>
-              </div>
-              <Button
-                className="h-auto min-h-10 max-w-[124px] flex-wrap px-3 py-2 text-center leading-tight"
-                disabled
-                variant="primary"
-              >
-                <Plus className="h-4 w-4" />
-                Create API Key
-              </Button>
-            </div>
-
-            <EmptyState
-              title={getUnavailableReason(
-                "API key management",
-                "API key management is not available until authentication and API key storage exist.",
-              )}
-            />
-
-            <Button className="mt-4 w-full" disabled variant="secondary">
-              View all API keys
-              <ChevronRight className="h-4 w-4" />
-            </Button>
-          </Card>
-
           <Card aria-label="Danger zone" className="p-5">
             <h2 className="text-sm font-semibold text-white">Danger Zone</h2>
             <p className="mt-1 text-sm text-slate-400">

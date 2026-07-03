@@ -15,7 +15,7 @@ Completed:
 - FastAPI backend with MVC-style route, controller, service, repository, schema, and model layers
 - PostgreSQL persistence for agents, traces, spans, evaluations, and tool calls
 - Trace, span, evaluation, list, detail, and dashboard summary API endpoints
-- React dashboard, traces list, trace details, evaluations, settings, and agents pages
+- React dashboard, agents, traces, trace details, evaluations, settings, tools, and integrations pages
 - Typed frontend API services and React Query hooks for backend-backed data
 - Dashboard aggregation endpoint with summary metrics, status counts, top agents, recent traces, and time-series data
 - Local editable Python SDK package with trace/span helpers and optional LangChain callback integration
@@ -128,9 +128,11 @@ These screenshots are captured from the current running app with backend-backed 
 
 - Dashboard page
 - Agents page
+- Tools page
 - Traces list page
 - Trace details page
 - Evaluations page
+- Integrations page
 - Settings page
 - Real backend data wiring for dashboard, traces, trace details, and evaluations
 - Honest loading, error, empty, and unsupported-data states
@@ -491,7 +493,7 @@ V2 is on track when the app feels complete in its current scope, the SDK and bac
 - [x] Test coverage expansion for frontend data states
 - [x] Trace and evaluation analytics improvements
 - [x] Agents page read-only overview
-- [ ] Read-only tools and integrations overview
+- [x] Read-only tools and integrations overview
 - [ ] Settings API tests and validation coverage
 - [ ] API and SDK documentation polish
 - [ ] Provider-aware raw status capture and mapping
@@ -501,11 +503,11 @@ V2 is on track when the app feels complete in its current scope, the SDK and bac
 
 ## Next Milestone
 
-The next engineering milestone is read-only tools and integrations overview:
+The next engineering milestone is settings API tests and validation coverage:
 
-- add real implemented Tools and Integrations surfaces instead of leaving those product areas hidden
-- keep them read-only and honest, using existing backend data and capability states where possible
-- continue making the V2 navigation feel complete without inventing edit flows too early
+- add focused backend coverage for settings summary and settings preference updates
+- verify the saved preferences flow and honest unavailable feature responses
+- strengthen confidence in the new read/write settings surface before deeper V2 work
 
 ## Project Philosophy
 
