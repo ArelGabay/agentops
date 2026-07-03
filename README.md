@@ -494,7 +494,7 @@ V2 is on track when the app feels complete in its current scope, the SDK and bac
 - [x] Trace and evaluation analytics improvements
 - [x] Agents page read-only overview
 - [x] Read-only tools and integrations overview
-- [ ] Settings API tests and validation coverage
+- [x] Settings API tests and validation coverage
 - [ ] API and SDK documentation polish
 - [ ] Provider-aware raw status capture and mapping
 - [ ] Dashboard time-range filters and comparisons
@@ -503,11 +503,11 @@ V2 is on track when the app feels complete in its current scope, the SDK and bac
 
 ## Next Milestone
 
-The next engineering milestone is settings API tests and validation coverage:
+The next engineering milestone is API and SDK documentation polish:
 
-- add focused backend coverage for settings summary and settings preference updates
-- verify the saved preferences flow and honest unavailable feature responses
-- strengthen confidence in the new read/write settings surface before deeper V2 work
+- tighten API and SDK docs so setup, usage, and integration flows read clearly end to end
+- document the now-expanded product surface and current backend-backed behaviors accurately
+- improve recruiter and developer readability before the later V2 hardening milestones
 
 ## Project Philosophy
 
