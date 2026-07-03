@@ -79,6 +79,8 @@ Create a trace with `POST /traces`.
 
 The request must reference an existing `agent_id` from the `agents` table.
 
+Known provider-style aliases such as `completed`, `failed`, `pending`, `queued`, and `cancelled` are normalized into the API's internal status set. When an alias is used, the response also includes `raw_status` with the original incoming value.
+
 ```bash
 curl -X POST http://127.0.0.1:8000/traces \
   -H "Content-Type: application/json" \
@@ -95,13 +97,15 @@ curl -X POST http://127.0.0.1:8000/traces \
   }'
 ```
 
-The response returns the created trace, including its generated `id` and `created_at` timestamp.
+The response returns the created trace, including its generated `id`, `created_at` timestamp, normalized `status`, and `raw_status` when the original provider value differs.
 
 ## Span Ingestion
 
 Create a span with `POST /spans`.
 
 The request must reference an existing `trace_id` from the `traces` table.
+
+Span ingestion follows the same status behavior as traces: common provider aliases are normalized, while the original incoming value is preserved in `raw_status`.
 
 ```bash
 curl -X POST http://127.0.0.1:8000/spans \
@@ -119,7 +123,7 @@ curl -X POST http://127.0.0.1:8000/spans \
   }'
 ```
 
-The response returns the created span, including its generated `id` and `created_at` timestamp.
+The response returns the created span, including its generated `id`, `created_at` timestamp, normalized `status`, and `raw_status` when present.
 
 ## Evaluation Ingestion
 

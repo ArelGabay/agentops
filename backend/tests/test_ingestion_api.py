@@ -3,7 +3,7 @@ from datetime import UTC, datetime, timedelta
 from fastapi.testclient import TestClient
 from sqlalchemy.orm import Session
 
-from app.models import Agent, Trace
+from app.models import Agent, Span, Trace
 
 
 STARTED_AT_DATETIME = datetime.now(UTC) - timedelta(days=1)
@@ -84,6 +84,36 @@ def test_create_trace_normalizes_status_variants(
     assert response.status_code == 201
     data = response.json()
     assert data["status"] == "in-progress"
+    assert data["raw_status"] == "In Progress"
+
+    created_trace = db_session.query(Trace).filter(Trace.id == data["id"]).one()
+    assert created_trace.status == "in-progress"
+    assert created_trace.raw_status == "In Progress"
+
+
+def test_create_trace_maps_pending_to_in_progress(
+    client: TestClient,
+    db_session: Session,
+) -> None:
+    seed_agent(db_session)
+
+    response = client.post(
+        "/traces",
+        json={
+            "agent_id": "agent-test",
+            "status": "pending",
+            "started_at": STARTED_AT,
+        },
+    )
+
+    assert response.status_code == 201
+    data = response.json()
+    assert data["status"] == "in-progress"
+    assert data["raw_status"] == "pending"
+
+    created_trace = db_session.query(Trace).filter(Trace.id == data["id"]).one()
+    assert created_trace.status == "in-progress"
+    assert created_trace.raw_status == "pending"
 
 
 def test_create_trace_returns_422_for_unknown_status(
@@ -96,7 +126,7 @@ def test_create_trace_returns_422_for_unknown_status(
         "/traces",
         json={
             "agent_id": "agent-test",
-            "status": "pending",
+            "status": "waiting-on-provider",
             "started_at": STARTED_AT,
         },
     )
@@ -167,18 +197,53 @@ def test_create_span_normalizes_status_variants(
     assert response.status_code == 201
     data = response.json()
     assert data["status"] == "in-progress"
+    assert data["raw_status"] == "in_progress"
+
+    created_span = db_session.query(Span).filter(Span.id == data["id"]).one()
+    assert created_span.status == "in-progress"
+    assert created_span.raw_status == "in_progress"
+
+
+def test_create_span_maps_cancelled_to_canceled(
+    client: TestClient,
+    db_session: Session,
+) -> None:
+    seed_trace(db_session)
+
+    response = client.post(
+        "/spans",
+        json={
+            "trace_id": "trace-test",
+            "name": "Test Span",
+            "span_type": "chain",
+            "status": "cancelled",
+            "started_at": STARTED_AT,
+        },
+    )
+
+    assert response.status_code == 201
+    data = response.json()
+    assert data["status"] == "canceled"
+    assert data["raw_status"] == "cancelled"
+
+    created_span = db_session.query(Span).filter(Span.id == data["id"]).one()
+    assert created_span.status == "canceled"
+    assert created_span.raw_status == "cancelled"
 
 
 def test_create_span_returns_422_for_unknown_status(
     client: TestClient,
+    db_session: Session,
 ) -> None:
+    seed_trace(db_session)
+
     response = client.post(
         "/spans",
         json={
-            "trace_id": "missing-trace",
+            "trace_id": "trace-test",
             "name": "Test Span",
             "span_type": "chain",
-            "status": "pending",
+            "status": "waiting-on-provider",
             "started_at": STARTED_AT,
         },
     )

@@ -24,6 +24,7 @@ Completed:
 - V1 local demo guide for recruiter-friendly setup and review
 - Stable `v1.0.0` Git tag for reviewing the exact V1 snapshot
 - Product surface cleanup so visible navigation and actions are honest
+- Provider-aware raw status capture for traces and spans with normalized app statuses
 
 Not built yet:
 
@@ -504,18 +505,19 @@ V2 is on track when the app feels complete in its current scope, the SDK and bac
 - [x] Read-only tools and integrations overview
 - [x] Settings API tests and validation coverage
 - [x] API and SDK documentation polish
-- [ ] Provider-aware raw status capture and mapping
+- [x] Provider-aware raw status capture and mapping
 - [ ] Dashboard time-range filters and comparisons
+- [ ] Provider-specific status adapters for OpenAI, Claude, and Gemini
 - [ ] Portfolio case study write-up
 - [ ] **V2 release hardening and sign-off**
 
 ## Next Milestone
 
-The next engineering milestone is provider-aware raw status capture and mapping:
+The next engineering milestone is dashboard time-range filters and comparisons:
 
-- preserve the raw provider status from incoming traces and spans
-- map provider-specific values into the normalized UI status set without losing source detail
-- keep ingestion validation clear while preparing for broader multi-provider support
+- add real time-window controls to the dashboard instead of a static label
+- let summary metrics and charts react to the selected range
+- make dashboard analysis feel more like a real observability product
 
 ## Project Philosophy
 
