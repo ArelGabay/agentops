@@ -1,9 +1,8 @@
 from datetime import datetime
 from typing import Literal
-from pydantic import BaseModel, ConfigDict, field_validator
+from pydantic import BaseModel, ConfigDict, model_validator
 
-def normalize_status(value: str) -> str:
-    return value.strip().lower().replace("_", "-").replace(" ", "-")
+from app.schemas.status_schema import normalize_status_payload
 
 
 class SpanCreate(BaseModel):
@@ -11,6 +10,7 @@ class SpanCreate(BaseModel):
     name: str
     span_type: str
     status: Literal["success", "error", "timeout", "canceled", "in-progress"]
+    raw_status: str | None = None
     started_at: datetime
 
     input_text: str | None = None
@@ -18,12 +18,10 @@ class SpanCreate(BaseModel):
     latency_ms: int | None = None
     ended_at: datetime | None = None
 
-    @field_validator("status", mode="before")
+    @model_validator(mode="before")
     @classmethod
     def normalize_span_status(cls, value: str) -> str:
-        if isinstance(value, str):
-            return normalize_status(value)
-        return value
+        return normalize_status_payload(value)
 
 
 class SpanResponse(BaseModel):
@@ -32,6 +30,7 @@ class SpanResponse(BaseModel):
     name: str
     span_type: str
     status: str
+    raw_status: str | None = None
     started_at: datetime
     created_at: datetime
 
@@ -49,6 +48,7 @@ class SpanReadResponse(BaseModel):
     name: str
     span_type: str
     status: str
+    raw_status: str | None = None
     started_at: datetime
     created_at: datetime
 

@@ -187,6 +187,7 @@ export function TraceDetailsPage() {
                   | "success"
                   | "error"
                   | "timeout"
+                  | "in-progress"
                   | "canceled"
               }
             />
@@ -203,6 +204,9 @@ export function TraceDetailsPage() {
     { label: "Trace ID", value: trace.id },
     { label: "Agent ID", value: trace.agent_id },
     { label: "Status", value: trace.status },
+    ...(trace.raw_status
+      ? [{ label: "Raw Status", value: trace.raw_status }]
+      : []),
     { label: "Started", value: formatDateTime(trace.started_at) },
     { label: "Ended", value: formatDateTime(trace.ended_at) },
     { label: "Created", value: formatDateTime(trace.created_at) },
@@ -218,10 +222,22 @@ export function TraceDetailsPage() {
         { label: "Name", value: selectedSpan.name },
         { label: "Type", value: selectedSpan.span_type },
         { label: "Status", value: selectedSpan.status },
-        { label: "Started", value: formatDateTime(selectedSpan.started_at) },
+        ...(selectedSpan.raw_status
+          ? [{ label: "Raw Status", value: selectedSpan.raw_status }]
+          : []),
+        {
+          label: "Started",
+          value: formatDateTime(selectedSpan.started_at),
+        },
         { label: "Ended", value: formatDateTime(selectedSpan.ended_at) },
-        { label: "Created", value: formatDateTime(selectedSpan.created_at) },
-        { label: "Duration", value: formatLatency(selectedSpan.latency_ms) },
+        {
+          label: "Created",
+          value: formatDateTime(selectedSpan.created_at),
+        },
+        {
+          label: "Duration",
+          value: formatLatency(selectedSpan.latency_ms),
+        },
       ]
     : [];
   return (
@@ -240,7 +256,12 @@ export function TraceDetailsPage() {
             </h1>
             <StatusBadge
               status={
-                trace.status as "success" | "error" | "timeout" | "canceled"
+                trace.status as
+                  | "success"
+                  | "error"
+                  | "timeout"
+                  | "in-progress"
+                  | "canceled"
               }
             />
           </div>
@@ -356,6 +377,7 @@ export function TraceDetailsPage() {
                                     | "success"
                                     | "error"
                                     | "timeout"
+                                    | "in-progress"
                                     | "canceled"
                                 }
                               />
@@ -509,10 +531,7 @@ export function TraceDetailsPage() {
         </div>
 
         <aside className="space-y-4">
-          <Card
-            aria-label="Selected span details"
-            className="overflow-hidden"
-          >
+          <Card aria-label="Selected span details" className="overflow-hidden">
             <div className="p-5">
               <div className="flex items-start justify-between gap-4">
                 <div className="flex items-center gap-3">
@@ -530,6 +549,7 @@ export function TraceDetailsPage() {
                           | "success"
                           | "error"
                           | "timeout"
+                          | "in-progress"
                           | "canceled"
                       }
                     />
