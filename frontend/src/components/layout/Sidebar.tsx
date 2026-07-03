@@ -2,16 +2,20 @@ import {
   Activity,
   ChartNoAxesCombined,
   LayoutDashboard,
+  PlugZap,
   Settings,
   Users,
+  Wrench,
 } from "lucide-react";
 import { NavLink } from "react-router-dom";
 
 const navItems = [
   { label: "Dashboard", href: "/dashboard", icon: LayoutDashboard },
   { label: "Agents", href: "/agents", icon: Users },
+  { label: "Tools", href: "/tools", icon: Wrench },
   { label: "Traces", href: "/traces", icon: Activity },
   { label: "Evaluations", href: "/evaluations", icon: ChartNoAxesCombined },
+  { label: "Integrations", href: "/integrations", icon: PlugZap },
   { label: "Settings", href: "/settings", icon: Settings },
 ];
 
