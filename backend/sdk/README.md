@@ -12,6 +12,8 @@ pip install -e .
 
 This installs the SDK in editable mode, so changes inside `backend/sdk/agentops` are available immediately without reinstalling.
 
+The SDK observes and reports telemetry. It does not run agents, orchestrate workflows, batch requests, or replace an AI framework.
+
 ## Basic Usage
 
 ```python
@@ -28,6 +30,12 @@ with TraceTracker(
 
 print(trace.id)
 ```
+
+In this example:
+
+- `AgentOpsClient` sends data to the backend API
+- `TraceTracker` opens and closes a trace around one unit of agent work
+- the agent application still owns the actual model call or workflow logic
 
 ## Error Handling
 
@@ -63,6 +71,12 @@ Use `AgentOpsRequestError` for connectivity problems such as:
 - backend not running
 - wrong `base_url`
 - request timeout or connection failure
+
+Use `AgentOpsAPIError` when the backend responds but rejects the request, for example:
+
+- missing parent resources such as an unknown `agent_id`
+- validation failures on payload fields
+- other non-success API responses
 
 ## LangChain Callback
 

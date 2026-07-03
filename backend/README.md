@@ -1,6 +1,13 @@
 # AgentOps Backend
 
-FastAPI backend foundation for the AgentOps observability platform.
+FastAPI backend for the AgentOps observability platform.
+
+This backend is responsible for:
+
+- ingesting traces, spans, and evaluations
+- storing telemetry in PostgreSQL
+- serving summary and detail read APIs for the frontend
+- exposing settings and capability state used by the product UI
 
 ## Local Setup
 
@@ -42,6 +49,29 @@ curl http://127.0.0.1:8000/dashboard/summary
 ```
 
 The dashboard summary currently aggregates the last 7 days of trace data.
+
+## Settings APIs
+
+Get the current application summary and persisted workspace preferences with `GET /settings/summary`.
+
+```bash
+curl http://127.0.0.1:8000/settings/summary
+```
+
+Update persisted workspace preferences with `PUT /settings/preferences`.
+
+```bash
+curl -X PUT http://127.0.0.1:8000/settings/preferences \
+  -H "Content-Type: application/json" \
+  -d '{
+    "workspace_name": "AgentOps Demo",
+    "timezone": "Asia/Jerusalem",
+    "theme_preference": "dark",
+    "accent_color": "emerald"
+  }'
+```
+
+The settings API is intentionally narrow in V2. It persists workspace preferences and returns capability state, but it does not yet implement authentication, API key workflows, or notification delivery.
 
 ## Trace Ingestion
 
@@ -114,6 +144,12 @@ The response returns the created evaluation, including its generated `id` and `c
 
 ## Read APIs
 
+Agent summary:
+
+```bash
+curl http://127.0.0.1:8000/agents/summary
+```
+
 Recent traces:
 
 ```bash
@@ -136,14 +172,14 @@ List endpoints support `limit` from `1` to `100`. Missing trace details return `
 
 ## Demo Data
 
-Seed realistic local demo data for dashboards, trace lists, trace details, and evaluations:
+Seed realistic local demo data for dashboards, agent summaries, trace lists, trace details, and evaluations:
 
 ```bash
 source .venv/bin/activate
 python -m app.utils.seed_demo_data
 ```
 
-The command seeds known demo rows safely.
+The command seeds known demo rows safely and predictably.
 
 - first run creates the demo dataset
 - rerunning without `--reset` refuses to overwrite existing demo data
@@ -198,7 +234,7 @@ Created span: <span-id>
 Created evaluation: <evaluation-id>
 ```
 
-LangChain support is optional and must be installed separately in the application that uses it. The integration lives at `agentops.integrations.langchain` and keeps the SDK focused on observing and reporting telemetry.
+LangChain support is optional and must be installed separately in the application that uses it. The integration lives at `agentops.integrations.langchain` and keeps the SDK focused on observing and reporting telemetry rather than orchestrating agents.
 
 ## Database Setup
 
