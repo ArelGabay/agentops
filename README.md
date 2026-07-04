@@ -518,15 +518,17 @@ V2 is on track when the app feels complete in its current scope, the SDK and bac
 - [x] Dashboard time-range filters and comparisons
 - [x] Provider-specific status adapters for OpenAI, Claude, and Gemini
 - [x] Portfolio case study write-up
+- [ ] Selective explanatory comments for complex code paths
+- [ ] Live provider verification for OpenAI, Claude, and Gemini
 - [ ] **V2 release hardening and sign-off**
 
 ## Next Milestone
 
-The next engineering milestone is V2 release hardening and sign-off:
+The next engineering milestone is selective explanatory comments for complex code paths:
 
-- do a final pass on product polish, validation, and reviewer experience before calling V2 complete
-- verify the current product surface, docs, tests, and demo flow all feel consistent and release-ready
-- close V2 with an intentional finish line rather than leaving it as an open-ended stream of changes
+- add short teaching comments only where the logic is genuinely subtle
+- make the SDK, status flow, and tricky UI/data paths easier to read directly in code
+- keep the codebase readable without turning it into a wall of comments
 
 ## Project Philosophy
 
