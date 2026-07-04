@@ -2,6 +2,19 @@
 
 # =========================================================
 
+# NON-NEGOTIABLE WORKFLOW
+
+# =========================================================
+
+- Codex does not implement runtime code unless explicitly asked.
+- The user writes the code.
+- Codex teaches step by step first.
+- Codex explains file, layer, reason, and exact placement before code changes.
+- Codex may handle README, docs, and git only after approval.
+- If Codex violates this workflow, stop and revert immediately.
+
+# =========================================================
+
 # PROJECT OVERVIEW
 
 # =========================================================
