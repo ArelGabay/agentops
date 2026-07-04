@@ -25,6 +25,7 @@ Completed:
 - Stable `v1.0.0` Git tag for reviewing the exact V1 snapshot
 - Product surface cleanup so visible navigation and actions are honest
 - Provider-aware raw status capture for traces and spans with normalized app statuses
+- Real dashboard range presets for 7, 30, and 90 day observability views
 
 Not built yet:
 
@@ -506,18 +507,18 @@ V2 is on track when the app feels complete in its current scope, the SDK and bac
 - [x] Settings API tests and validation coverage
 - [x] API and SDK documentation polish
 - [x] Provider-aware raw status capture and mapping
-- [ ] Dashboard time-range filters and comparisons
+- [x] Dashboard time-range filters and comparisons
 - [ ] Provider-specific status adapters for OpenAI, Claude, and Gemini
 - [ ] Portfolio case study write-up
 - [ ] **V2 release hardening and sign-off**
 
 ## Next Milestone
 
-The next engineering milestone is dashboard time-range filters and comparisons:
+The next engineering milestone is provider-specific status adapters for OpenAI, Claude, and Gemini:
 
-- add real time-window controls to the dashboard instead of a static label
-- let summary metrics and charts react to the selected range
-- make dashboard analysis feel more like a real observability product
+- keep the raw status foundation but add provider-aware mapping logic where it matters
+- make SDK and ingestion behavior more explicit for major LLM providers
+- reduce ambiguity between provider-native lifecycle signals and AgentOps normalized statuses
 
 ## Project Philosophy
 

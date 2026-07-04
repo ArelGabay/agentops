@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { screen } from "@testing-library/react";
+import { fireEvent, screen } from "@testing-library/react";
 
 import { DashboardPage } from "./DashboardPage";
 import { renderWithProviders } from "../tests/render";
@@ -7,7 +7,8 @@ import { renderWithProviders } from "../tests/render";
 const mockUseDashboardSummary = vi.fn();
 
 vi.mock("../hooks", () => ({
-  useDashboardSummary: () => mockUseDashboardSummary(),
+  useDashboardSummary: (range: "7d" | "30d" | "90d") =>
+    mockUseDashboardSummary(range),
 }));
 
 describe("DashboardPage", () => {
@@ -16,11 +17,11 @@ describe("DashboardPage", () => {
   });
 
   it("shows a loading notice while dashboard data is loading", () => {
-    mockUseDashboardSummary.mockReturnValue({
+    mockUseDashboardSummary.mockImplementation(() => ({
       data: undefined,
       isLoading: true,
       isError: false,
-    });
+    }));
 
     renderWithProviders(<DashboardPage />);
 
@@ -28,11 +29,11 @@ describe("DashboardPage", () => {
   });
 
   it("shows an error notice when dashboard data fails to load", () => {
-    mockUseDashboardSummary.mockReturnValue({
+    mockUseDashboardSummary.mockImplementation(() => ({
       data: undefined,
       isLoading: false,
       isError: true,
-    });
+    }));
 
     renderWithProviders(<DashboardPage />);
 
@@ -44,7 +45,7 @@ describe("DashboardPage", () => {
   });
 
   it("shows honest empty states when there is no dashboard data", () => {
-    mockUseDashboardSummary.mockReturnValue({
+    mockUseDashboardSummary.mockImplementation(() => ({
       data: {
         metrics: {
           total_traces: 0,
@@ -66,7 +67,7 @@ describe("DashboardPage", () => {
       },
       isLoading: false,
       isError: false,
-    });
+    }));
 
     renderWithProviders(<DashboardPage />);
 
@@ -77,8 +78,73 @@ describe("DashboardPage", () => {
     ).not.toHaveLength(0);
   });
 
+  it("uses 7d as the default dashboard range", () => {
+    mockUseDashboardSummary.mockImplementation(() => ({
+      data: {
+        metrics: {
+          total_traces: 0,
+          success_rate: 0,
+          average_latency_ms: null,
+          total_tokens: 0,
+          total_cost: "0.00",
+        },
+        status_counts: {
+          success: 0,
+          error: 0,
+          timeout: 0,
+          canceled: 0,
+          in_progress: 0,
+        },
+        top_agents: [],
+        recent_traces: [],
+        time_series: [],
+      },
+      isLoading: false,
+      isError: false,
+    }));
+
+    renderWithProviders(<DashboardPage />);
+
+    expect(mockUseDashboardSummary).toHaveBeenCalledWith("7d");
+    expect(screen.getByRole("button", { name: "7D" })).toBeInTheDocument();
+  });
+
+  it("changes the dashboard range when a preset is clicked", () => {
+    mockUseDashboardSummary.mockImplementation(() => ({
+      data: {
+        metrics: {
+          total_traces: 0,
+          success_rate: 0,
+          average_latency_ms: null,
+          total_tokens: 0,
+          total_cost: "0.00",
+        },
+        status_counts: {
+          success: 0,
+          error: 0,
+          timeout: 0,
+          canceled: 0,
+          in_progress: 0,
+        },
+        top_agents: [],
+        recent_traces: [],
+        time_series: [],
+      },
+      isLoading: false,
+      isError: false,
+    }));
+
+    renderWithProviders(<DashboardPage />);
+
+    fireEvent.click(screen.getByRole("button", { name: "30D" }));
+    expect(mockUseDashboardSummary).toHaveBeenLastCalledWith("30d");
+
+    fireEvent.click(screen.getByRole("button", { name: "90D" }));
+    expect(mockUseDashboardSummary).toHaveBeenLastCalledWith("90d");
+  });
+
   it("renders dashboard metrics and recent traces when data exists", () => {
-    mockUseDashboardSummary.mockReturnValue({
+    mockUseDashboardSummary.mockImplementation(() => ({
       data: {
         metrics: {
           total_traces: 12,
@@ -122,11 +188,11 @@ describe("DashboardPage", () => {
       },
       isLoading: false,
       isError: false,
-    });
+    }));
 
     renderWithProviders(<DashboardPage />);
 
-    expect(screen.getByText("From latest 100 traces")).toBeInTheDocument();
+    expect(screen.getByText("Within last 7 days")).toBeInTheDocument();
     expect(screen.getByText("83.3%")).toBeInTheDocument();
     expect(screen.getByText("trace-001")).toBeInTheDocument();
     expect(screen.getAllByText("agent-support")).not.toHaveLength(0);

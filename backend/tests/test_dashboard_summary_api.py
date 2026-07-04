@@ -52,40 +52,40 @@ def seed_dashboard_data(db_session: Session) -> None:
 
     seed_trace(
         db_session,
-        trace_id="trace-success-1",
+        trace_id="trace-7d-success",
         agent_id="agent-alpha",
         status="success",
-        started_at=now - timedelta(days=1),
+        started_at=now - timedelta(days=2),
         latency_ms=1000,
         total_tokens=100,
         total_cost=Decimal("0.10"),
     )
     seed_trace(
         db_session,
-        trace_id="trace-error-1",
+        trace_id="trace-30d-error",
         agent_id="agent-alpha",
         status="error",
-        started_at=now - timedelta(days=1),
+        started_at=now - timedelta(days=14),
         latency_ms=3000,
         total_tokens=200,
         total_cost=Decimal("0.20"),
     )
     seed_trace(
         db_session,
-        trace_id="trace-timeout-1",
+        trace_id="trace-90d-timeout",
         agent_id="agent-beta",
         status="timeout",
-        started_at=now - timedelta(days=2),
+        started_at=now - timedelta(days=45),
         latency_ms=None,
         total_tokens=300,
         total_cost=Decimal("0.30"),
     )
     seed_trace(
         db_session,
-        trace_id="trace-old-1",
+        trace_id="trace-old-outside-range",
         agent_id="agent-beta",
         status="success",
-        started_at=now - timedelta(days=10),
+        started_at=now - timedelta(days=120),
         latency_ms=9999,
         total_tokens=999,
         total_cost=Decimal("9.99"),
@@ -129,7 +129,77 @@ def test_dashboard_summary_aggregates_last_7_days(
 ) -> None:
     seed_dashboard_data(db_session)
 
-    response = client.get("/dashboard/summary")
+    response = client.get("/dashboard/summary?range=7d")
+
+    assert response.status_code == 200
+    data = response.json()
+
+    assert data["metrics"]["total_traces"] == 1
+    assert data["metrics"]["success_rate"] == pytest.approx(100.0)
+    assert data["metrics"]["average_latency_ms"] == pytest.approx(1000)
+    assert data["metrics"]["total_tokens"] == 100
+    assert data["metrics"]["total_cost"] == "0.1000"
+
+    assert data["status_counts"] == {
+        "success": 1,
+        "error": 0,
+        "timeout": 0,
+        "canceled": 0,
+        "in_progress": 0,
+    }
+
+    assert data["top_agents"][0] == {
+        "agent_id": "agent-alpha",
+        "trace_count": 1,
+    }
+
+    recent_trace_ids = [trace["id"] for trace in data["recent_traces"]]
+    assert recent_trace_ids == ["trace-7d-success"]
+
+    assert len(data["time_series"]) == 7
+    assert sum(point["trace_count"] for point in data["time_series"]) == 1
+    assert sum(point["error_count"] for point in data["time_series"]) == 0
+
+
+def test_dashboard_summary_aggregates_30_day_range(
+    client: TestClient,
+    db_session: Session,
+) -> None:
+    seed_dashboard_data(db_session)
+
+    response = client.get("/dashboard/summary?range=30d")
+
+    assert response.status_code == 200
+    data = response.json()
+
+    assert data["metrics"]["total_traces"] == 2
+    assert data["metrics"]["success_rate"] == pytest.approx(50.0)
+    assert data["metrics"]["average_latency_ms"] == pytest.approx(2000)
+    assert data["metrics"]["total_tokens"] == 300
+    assert data["metrics"]["total_cost"] == "0.3000"
+
+    assert data["status_counts"] == {
+        "success": 1,
+        "error": 1,
+        "timeout": 0,
+        "canceled": 0,
+        "in_progress": 0,
+    }
+
+    recent_trace_ids = [trace["id"] for trace in data["recent_traces"]]
+    assert "trace-7d-success" in recent_trace_ids
+    assert "trace-30d-error" in recent_trace_ids
+    assert "trace-90d-timeout" not in recent_trace_ids
+    assert len(data["time_series"]) == 30
+
+
+def test_dashboard_summary_aggregates_90_day_range(
+    client: TestClient,
+    db_session: Session,
+) -> None:
+    seed_dashboard_data(db_session)
+
+    response = client.get("/dashboard/summary?range=90d")
 
     assert response.status_code == 200
     data = response.json()
@@ -148,15 +218,17 @@ def test_dashboard_summary_aggregates_last_7_days(
         "in_progress": 0,
     }
 
-    assert data["top_agents"][0] == {
-        "agent_id": "agent-alpha",
-        "trace_count": 2,
-    }
-
     recent_trace_ids = [trace["id"] for trace in data["recent_traces"]]
-    assert "trace-old-1" not in recent_trace_ids
-    assert len(data["recent_traces"]) == 3
+    assert "trace-7d-success" in recent_trace_ids
+    assert "trace-30d-error" in recent_trace_ids
+    assert "trace-90d-timeout" in recent_trace_ids
+    assert "trace-old-outside-range" not in recent_trace_ids
+    assert len(data["time_series"]) == 90
 
-    assert len(data["time_series"]) == 7
-    assert sum(point["trace_count"] for point in data["time_series"]) == 3
-    assert sum(point["error_count"] for point in data["time_series"]) == 1
+
+def test_dashboard_summary_returns_422_for_invalid_range(
+    client: TestClient,
+) -> None:
+    response = client.get("/dashboard/summary?range=365d")
+
+    assert response.status_code == 422
