@@ -8,7 +8,11 @@ from sqlalchemy import create_engine
 from sqlalchemy.orm import Session, sessionmaker
 from sqlalchemy.pool import StaticPool
 
-sys.path.append(str(Path(__file__).resolve().parents[1]))
+backend_root = Path(__file__).resolve().parents[1]
+sdk_root = backend_root / "sdk"
+
+sys.path.append(str(backend_root))
+sys.path.append(str(sdk_root))
 
 from app.database import Base, get_db_session
 from app.main import app
