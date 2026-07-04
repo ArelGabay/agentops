@@ -20,6 +20,10 @@ AI workflow runs -> SDK reports telemetry -> backend stores it -> frontend displ
 
 AgentOps does not run the AI agent itself. The user application runs the agent, and AgentOps observes what happened.
 
+If you want the high-level product story and engineering decisions before running the demo, read the case study:
+
+[AgentOps Case Study](case-study.md)
+
 ---
 
 ## Stable V1 Version

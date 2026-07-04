@@ -6,6 +6,10 @@ The goal of the project is to help developers understand how their agents behave
 
 This is a portfolio-grade engineering project focused on clean architecture, modern product design, and practical AI infrastructure concepts.
 
+The best recruiter-friendly project walkthrough lives here:
+
+[AgentOps Case Study](docs/case-study.md)
+
 ## Current Status
 
 AgentOps V1 is released as a stable local demo and product foundation.
@@ -38,6 +42,10 @@ Not built yet:
 The easiest way to review AgentOps V1 is to use the local demo guide:
 
 [AgentOps V1 Local Demo Guide](docs/release.md)
+
+If you want the product story and engineering decisions before running the app, start here:
+
+[AgentOps Case Study](docs/case-study.md)
 
 The guide includes:
 
@@ -509,16 +517,16 @@ V2 is on track when the app feels complete in its current scope, the SDK and bac
 - [x] Provider-aware raw status capture and mapping
 - [x] Dashboard time-range filters and comparisons
 - [x] Provider-specific status adapters for OpenAI, Claude, and Gemini
-- [ ] Portfolio case study write-up
+- [x] Portfolio case study write-up
 - [ ] **V2 release hardening and sign-off**
 
 ## Next Milestone
 
-The next engineering milestone is portfolio case study write-up:
+The next engineering milestone is V2 release hardening and sign-off:
 
-- write a recruiter-friendly case study around the product problem, architecture, and key engineering decisions
-- show the project’s observability value in plain language, not just implementation detail
-- strengthen the portfolio story around why AgentOps is technically thoughtful and intentionally scoped
+- do a final pass on product polish, validation, and reviewer experience before calling V2 complete
+- verify the current product surface, docs, tests, and demo flow all feel consistent and release-ready
+- close V2 with an intentional finish line rather than leaving it as an open-ended stream of changes
 
 ## Project Philosophy
 
