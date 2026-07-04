@@ -1,9 +1,9 @@
+import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 
 import {
   Activity,
   Bot,
-  Calendar,
   CheckCircle2,
   Clock3,
   Database,
@@ -61,6 +61,8 @@ const metricCardTemplates = [
     sparkline: [44, 41, 35, 49, 55, 42, 39, 47, 37, 50, 58, 66],
   },
 ];
+
+type DashboardRange = "7d" | "30d" | "90d";
 
 type StatusDonutItem = {
   label: string;
@@ -127,7 +129,8 @@ function formatCurrency(value: number) {
 
 export function DashboardPage() {
   const navigate = useNavigate();
-  const summaryQuery = useDashboardSummary();
+  const [selectedRange, setSelectedRange] = useState<DashboardRange>("7d");
+  const summaryQuery = useDashboardSummary(selectedRange);
 
   const summary = summaryQuery.data;
   const isLoading = summaryQuery.isLoading;
@@ -140,12 +143,18 @@ export function DashboardPage() {
   const totalTokens = summary?.metrics.total_tokens ?? 0;
   const totalCost = Number(summary?.metrics.total_cost ?? 0);
 
+  const rangeLabels: Record<DashboardRange, string> = {
+    "7d": "Last 7 days",
+    "30d": "Last 30 days",
+    "90d": "Last 90 days",
+  };
+
   const dashboardMetricCards = metricCardTemplates.map((metric) => {
     if (metric.title === "Total Traces") {
       return {
         ...metric,
         value: isLoading ? "..." : formatNumber(totalTraces),
-        trendLabel: "From latest 100 traces",
+        trendLabel: `Within ${rangeLabels[selectedRange].toLowerCase()}`,
       };
     }
 
@@ -153,7 +162,7 @@ export function DashboardPage() {
       return {
         ...metric,
         value: isLoading ? "..." : formatPercent(successRate),
-        trendLabel: "Successful traces",
+        trendLabel: `Successful traces in ${rangeLabels[selectedRange].toLowerCase()}`,
       };
     }
 
@@ -161,7 +170,7 @@ export function DashboardPage() {
       return {
         ...metric,
         value: isLoading ? "..." : formatLatency(averageLatency),
-        trendLabel: "Average response time",
+        trendLabel: `Average response time in ${rangeLabels[selectedRange].toLowerCase()}`,
       };
     }
 
@@ -169,7 +178,7 @@ export function DashboardPage() {
       return {
         ...metric,
         value: isLoading ? "..." : formatNumber(totalTokens),
-        trendLabel: "Tokens in latest traces",
+        trendLabel: `Tokens in ${rangeLabels[selectedRange].toLowerCase()}`,
       };
     }
 
@@ -177,7 +186,7 @@ export function DashboardPage() {
       return {
         ...metric,
         value: isLoading ? "..." : formatCurrency(totalCost),
-        trendLabel: "Estimated latest trace cost",
+        trendLabel: `Estimated cost in ${rangeLabels[selectedRange].toLowerCase()}`,
       };
     }
 
@@ -279,10 +288,24 @@ export function DashboardPage() {
         />
 
         <div className="flex flex-wrap gap-3">
-          <Button className="min-w-0" disabled variant="secondary">
-            <Calendar className="h-4 w-4" />
-            <span className="truncate">Last 7 days</span>
-          </Button>
+          <div className="inline-flex rounded-lg border border-app-border bg-white/[0.03] p-1">
+            {(["7d", "30d", "90d"] as const).map((range) => (
+              <button
+                className={[
+                  "rounded-md px-3 py-2 text-sm transition",
+                  selectedRange === range
+                    ? "bg-violet-600/25 text-white ring-1 ring-violet-500/30"
+                    : "text-slate-400 hover:bg-white/5 hover:text-white",
+                ].join(" ")}
+                key={range}
+                onClick={() => setSelectedRange(range)}
+                type="button"
+              >
+                {range.toUpperCase()}
+              </button>
+            ))}
+          </div>
+
           <Button disabled variant="primary">
             <Download className="h-4 w-4" />
             Export unavailable
@@ -400,8 +423,8 @@ export function DashboardPage() {
             <h2 className="text-sm font-semibold text-white">Recent Traces</h2>
             <p className="mt-1 text-sm text-slate-400">
               {hasData
-                ? "Live API-backed trace data for dashboard metrics."
-                : "No backend data found yet."}
+                ? `Live API-backed trace data for ${rangeLabels[selectedRange].toLowerCase()}.`
+                : `No backend data found in ${rangeLabels[selectedRange].toLowerCase()}.`}
             </p>
           </div>
           <Button

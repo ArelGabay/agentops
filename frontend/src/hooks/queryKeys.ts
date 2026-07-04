@@ -1,5 +1,6 @@
 export const queryKeys = {
-  dashboardSummary: () => ["dashboard-summary"] as const,
+  dashboardSummary: (range: "7d" | "30d" | "90d") =>
+    ["dashboard-summary", { range }] as const,
   agentsSummary: () => ["agents-summary"] as const,
   settingsSummary: () => ["settings-summary"] as const,
   traces: (limit: number) => ["traces", { limit }] as const,

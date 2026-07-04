@@ -1,4 +1,6 @@
-from fastapi import APIRouter, Depends
+from typing import Literal
+
+from fastapi import APIRouter, Depends, Query
 from sqlalchemy.orm import Session
 
 from app.controllers import get_dashboard_summary_controller
@@ -11,6 +13,7 @@ router = APIRouter(prefix="/dashboard", tags=["Dashboard"])
 
 @router.get("/summary", response_model=DashboardSummaryResponse)
 def get_dashboard_summary(
+    range_preset: Literal["7d", "30d", "90d"] = Query("7d", alias="range"),
     db: Session = Depends(get_db_session),
 ) -> DashboardSummaryResponse:
-    return get_dashboard_summary_controller(db)
+    return get_dashboard_summary_controller(db, range_preset)

@@ -1,6 +1,7 @@
 from collections import Counter, defaultdict
 from datetime import UTC, date, datetime, timedelta
 from decimal import Decimal
+from typing import Literal
 
 from sqlalchemy.orm import Session
 
@@ -16,11 +17,19 @@ from app.schemas import (
 )
 
 
-DASHBOARD_DAYS = 7
+DASHBOARD_RANGE_DAYS = {
+    "7d": 7,
+    "30d": 30,
+    "90d": 90,
+}
 
 
-def get_dashboard_summary(db: Session) -> DashboardSummaryResponse:
-    since = datetime.now(UTC) - timedelta(days=DASHBOARD_DAYS)
+def get_dashboard_summary(
+    db: Session,
+    range_preset: Literal["7d", "30d", "90d"] = "7d",
+) -> DashboardSummaryResponse:
+    days = DASHBOARD_RANGE_DAYS[range_preset]
+    since = datetime.now(UTC) - timedelta(days=days)
 
     traces = list_dashboard_traces_since(db, started_at=since)
     recent_traces = list_recent_dashboard_traces(db, started_at=since, limit=5)
@@ -72,13 +81,16 @@ def get_dashboard_summary(db: Session) -> DashboardSummaryResponse:
         recent_traces=[
             TraceListResponse.model_validate(trace) for trace in recent_traces
         ],
-        time_series=build_time_series(traces),
+        time_series=build_time_series(traces, days=days),
     )
 
 
-def build_time_series(traces: list[Trace]) -> list[DashboardTimeSeriesPointResponse]:
+def build_time_series(
+    traces: list[Trace],
+    days: int,
+) -> list[DashboardTimeSeriesPointResponse]:
     today = datetime.now(UTC).date()
-    days = [today - timedelta(days=offset) for offset in reversed(range(DASHBOARD_DAYS))]
+    days_list = [today - timedelta(days=offset) for offset in reversed(range(days))]
 
     traces_by_day: dict[date, list[Trace]] = defaultdict(list)
     for trace in traces:
@@ -86,7 +98,7 @@ def build_time_series(traces: list[Trace]) -> list[DashboardTimeSeriesPointRespo
 
     points: list[DashboardTimeSeriesPointResponse] = []
 
-    for day in days:
+    for day in days_list:
         day_traces = traces_by_day[day]
         day_traces_with_latency = [
             trace for trace in day_traces if trace.latency_ms is not None

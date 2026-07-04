@@ -23,8 +23,8 @@ export function getEvaluations(limit = 25) {
   return apiGet<EvaluationRead[]>(`/evaluations?limit=${limit}`);
 }
 
-export function getDashboardSummary() {
-  return apiGet<DashboardSummary>("/dashboard/summary");
+export function getDashboardSummary(range: "7d" | "30d" | "90d" = "7d") {
+  return apiGet<DashboardSummary>(`/dashboard/summary?range=${range}`);
 }
 
 export function getAgentsSummary() {
