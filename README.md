@@ -508,17 +508,17 @@ V2 is on track when the app feels complete in its current scope, the SDK and bac
 - [x] API and SDK documentation polish
 - [x] Provider-aware raw status capture and mapping
 - [x] Dashboard time-range filters and comparisons
-- [ ] Provider-specific status adapters for OpenAI, Claude, and Gemini
+- [x] Provider-specific status adapters for OpenAI, Claude, and Gemini
 - [ ] Portfolio case study write-up
 - [ ] **V2 release hardening and sign-off**
 
 ## Next Milestone
 
-The next engineering milestone is provider-specific status adapters for OpenAI, Claude, and Gemini:
+The next engineering milestone is portfolio case study write-up:
 
-- keep the raw status foundation but add provider-aware mapping logic where it matters
-- make SDK and ingestion behavior more explicit for major LLM providers
-- reduce ambiguity between provider-native lifecycle signals and AgentOps normalized statuses
+- write a recruiter-friendly case study around the product problem, architecture, and key engineering decisions
+- show the project’s observability value in plain language, not just implementation detail
+- strengthen the portfolio story around why AgentOps is technically thoughtful and intentionally scoped
 
 ## Project Philosophy
 

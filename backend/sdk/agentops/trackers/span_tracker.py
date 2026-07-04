@@ -3,6 +3,7 @@ from typing import Any, Self
 
 from agentops.client import AgentOpsClient
 from agentops.utils import latency_ms, to_iso, utc_now
+from agentops.status_adapters import adapt_provider_status
 
 
 class SpanTracker:
@@ -13,12 +14,16 @@ class SpanTracker:
         name: str,
         span_type: str,
         input_text: str | None = None,
+        provider: str | None = None,
+        raw_status: str | None = None,
     ) -> None:
         self.client = client
         self.trace_id = trace_id
         self.name = name
         self.span_type = span_type
         self.input_text = input_text
+        self.provider = provider
+        self.raw_status = raw_status
         self.output_text: str | None = None
         self.started_at = utc_now()
         self.ended_at = self.started_at
@@ -35,13 +40,24 @@ class SpanTracker:
         traceback: TracebackType | None,
     ) -> None:
         self.ended_at = utc_now()
-        status = "error" if exc_type else "success"
+
+        if exc_type:
+            status = "error"
+            raw_status = self.raw_status
+        elif self.provider and self.raw_status:
+            adapted = adapt_provider_status(self.provider, self.raw_status)
+            status = adapted["status"]
+            raw_status = adapted["raw_status"]
+        else:
+            status = "success"
+            raw_status = None
 
         self.response = self.client.create_span(
             trace_id=self.trace_id,
             name=self.name,
             span_type=self.span_type,
             status=status,
+            raw_status=raw_status,
             input_text=self.input_text,
             output_text=self.output_text,
             latency_ms=latency_ms(self.started_at, self.ended_at),
