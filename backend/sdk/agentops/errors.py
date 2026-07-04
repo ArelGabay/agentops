@@ -20,3 +20,7 @@ class AgentOpsAPIError(AgentOpsError):
         self.path = path
         self.detail = detail
         super().__init__(f"POST {path} failed with {status_code}: {detail}")
+
+
+class AgentOpsStatusAdapterError(AgentOpsError):
+    """Raised when a provider status cannot be mapped to an AgentOps status."""

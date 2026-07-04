@@ -1,0 +1,150 @@
+import pytest
+
+from agentops import AgentOpsStatusAdapterError, adapt_provider_status
+from agentops.trackers import SpanTracker, TraceTracker
+
+
+class RecordingClient:
+    def __init__(self) -> None:
+        self.traces: list[dict[str, object]] = []
+        self.spans: list[dict[str, object]] = []
+
+    def create_trace(self, **payload: object) -> dict[str, object]:
+        self.traces.append(payload)
+        return {"id": "trace-test"}
+
+    def create_span(self, **payload: object) -> dict[str, object]:
+        self.spans.append(payload)
+        return {"id": "span-test"}
+
+
+def test_adapt_openai_statuses() -> None:
+    assert adapt_provider_status("openai", "completed") == {
+        "status": "success",
+        "raw_status": "completed",
+    }
+    assert adapt_provider_status("openai", "failed") == {
+        "status": "error",
+        "raw_status": "failed",
+    }
+    assert adapt_provider_status("openai", "in_progress") == {
+        "status": "in-progress",
+        "raw_status": "in_progress",
+    }
+    assert adapt_provider_status("openai", "queued") == {
+        "status": "in-progress",
+        "raw_status": "queued",
+    }
+    assert adapt_provider_status("openai", "cancelled") == {
+        "status": "canceled",
+        "raw_status": "cancelled",
+    }
+
+
+def test_adapt_anthropic_statuses() -> None:
+    assert adapt_provider_status("anthropic", "end_turn") == {
+        "status": "success",
+        "raw_status": "end_turn",
+    }
+    assert adapt_provider_status("anthropic", "max_tokens") == {
+        "status": "success",
+        "raw_status": "max_tokens",
+    }
+    assert adapt_provider_status("anthropic", "stop_sequence") == {
+        "status": "success",
+        "raw_status": "stop_sequence",
+    }
+    assert adapt_provider_status("anthropic", "tool_use") == {
+        "status": "success",
+        "raw_status": "tool_use",
+    }
+    assert adapt_provider_status("anthropic", "error") == {
+        "status": "error",
+        "raw_status": "error",
+    }
+    assert adapt_provider_status("anthropic", "cancelled") == {
+        "status": "canceled",
+        "raw_status": "cancelled",
+    }
+
+
+def test_adapt_gemini_statuses() -> None:
+    assert adapt_provider_status("gemini", "completed") == {
+        "status": "success",
+        "raw_status": "completed",
+    }
+    assert adapt_provider_status("gemini", "failed") == {
+        "status": "error",
+        "raw_status": "failed",
+    }
+    assert adapt_provider_status("gemini", "running") == {
+        "status": "in-progress",
+        "raw_status": "running",
+    }
+    assert adapt_provider_status("gemini", "queued") == {
+        "status": "in-progress",
+        "raw_status": "queued",
+    }
+    assert adapt_provider_status("gemini", "pending") == {
+        "status": "in-progress",
+        "raw_status": "pending",
+    }
+    assert adapt_provider_status("gemini", "cancelled") == {
+        "status": "canceled",
+        "raw_status": "cancelled",
+    }
+
+
+def test_adapt_provider_status_is_case_insensitive_for_provider_and_status() -> None:
+    assert adapt_provider_status("OpenAI", "Completed") == {
+        "status": "success",
+        "raw_status": "Completed",
+    }
+
+
+def test_adapt_provider_status_raises_for_unknown_provider() -> None:
+    with pytest.raises(AgentOpsStatusAdapterError) as error:
+        adapt_provider_status("mistral", "completed")
+
+    assert "Unsupported provider" in str(error.value)
+
+
+def test_adapt_provider_status_raises_for_unknown_status() -> None:
+    with pytest.raises(AgentOpsStatusAdapterError) as error:
+        adapt_provider_status("openai", "waiting")
+
+    assert "Unsupported status" in str(error.value)
+
+
+def test_trace_tracker_prioritizes_runtime_error_over_provider_mapping() -> None:
+    client = RecordingClient()
+    tracker = TraceTracker(
+        client,
+        agent_id="agent-test",
+        provider="openai",
+        raw_status="completed",
+    )
+
+    tracker.__enter__()
+    tracker.__exit__(RuntimeError, RuntimeError("boom"), None)
+
+    assert client.traces[0]["status"] == "error"
+    assert client.traces[0]["raw_status"] == "completed"
+
+
+def test_span_tracker_prioritizes_runtime_error_over_provider_mapping() -> None:
+    client = RecordingClient()
+    tracker = SpanTracker(
+        client,
+        trace_id="trace-test",
+        name="llm-call",
+        span_type="llm",
+        provider="openai",
+        raw_status="completed",
+    )
+
+    tracker.__enter__()
+    tracker.__exit__(RuntimeError, RuntimeError("boom"), None)
+
+    assert client.spans[0]["status"] == "error"
+    assert client.spans[0]["raw_status"] == "completed"

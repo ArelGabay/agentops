@@ -3,6 +3,7 @@ from typing import Any, Self
 
 from agentops.client import AgentOpsClient
 from agentops.utils import latency_ms, to_iso, utc_now
+from agentops.status_adapters import adapt_provider_status
 
 
 class TraceTracker:
@@ -11,10 +12,14 @@ class TraceTracker:
         client: AgentOpsClient,
         agent_id: str,
         input_text: str | None = None,
+        provider: str | None = None,
+        raw_status: str | None = None,
     ) -> None:
         self.client = client
         self.agent_id = agent_id
         self.input_text = input_text
+        self.provider = provider
+        self.raw_status = raw_status
         self.output_text: str | None = None
         self.started_at = utc_now()
         self.ended_at = self.started_at
@@ -31,11 +36,22 @@ class TraceTracker:
         traceback: TracebackType | None,
     ) -> None:
         self.ended_at = utc_now()
-        status = "error" if exc_type else "success"
+
+        if exc_type:
+            status = "error"
+            raw_status = self.raw_status
+        elif self.provider and self.raw_status:
+            adapted = adapt_provider_status(self.provider, self.raw_status)
+            status = adapted["status"]
+            raw_status = adapted["raw_status"]
+        else:
+            status = "success"
+            raw_status = None
 
         self.response = self.client.create_trace(
             agent_id=self.agent_id,
             status=status,
+            raw_status=raw_status,
             input_text=self.input_text,
             output_text=self.output_text,
             latency_ms=latency_ms(self.started_at, self.ended_at),

@@ -46,6 +46,7 @@ def main() -> None:
         trace = client.create_trace(
             agent_id="agent-demo-1",
             status="success",
+            raw_status="completed",
             input_text=question,
             output_text=answer,
             latency_ms=latency_ms(trace_started_at, trace_ended_at),
@@ -74,6 +75,8 @@ def main() -> None:
             name="Generate Answer",
             span_type="llm",
             input_text=order_context,
+            provider="openai",
+            raw_status="completed",
         ) as span:
             span.set_output(answer)
 
