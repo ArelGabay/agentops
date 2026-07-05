@@ -12,8 +12,13 @@ from app.repositories import (
 from app.schemas import TraceCreate
 from app.services.errors import ResourceNotFoundError
 
+# This service handles trace-related backend workflows.
+# It decides how trace requests move between repositories and the rest of the app.
+
 
 def ingest_trace(db: Session, trace_data: TraceCreate) -> Trace:
+    # A trace must belong to a real agent, so we check that first
+    # before creating a new trace record.
     agent = get_agent_by_id(db, trace_data.agent_id)
 
     if agent is None:
@@ -23,6 +28,8 @@ def ingest_trace(db: Session, trace_data: TraceCreate) -> Trace:
 
 
 def get_recent_traces(db: Session, limit: int = 25) -> list[Trace]:
+    # For the recent traces view, the service forwards the read request
+    # to the repository without adding extra business rules yet.
     return list_traces(db, limit=limit)
 
 
@@ -30,10 +37,14 @@ def get_trace_detail(
     db: Session,
     trace_id: str,
 ) -> tuple[Trace | None, list[Span], list[Evaluation]]:
+    # We fetch the main trace first because spans and evaluations only
+    # make sense if the trace itself exists.
     trace = get_trace_by_id(db, trace_id)
     if trace is None:
         return None, [], []
 
+    # Once the trace exists, collect its related spans and evaluations
+    # so the detail view can return everything together.
     spans = list_spans_by_trace_id(db, trace_id)
     evaluations = list_evaluations_by_trace_id(db, trace_id)
 

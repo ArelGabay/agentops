@@ -1,3 +1,5 @@
+# This package re-exports the service-layer functions used by controllers.
+
 from app.services.health_service import get_health_status
 from app.services.errors import ResourceNotFoundError, DemoSeedResetRequiredError
 from app.services.evaluation_service import get_recent_evaluations, ingest_evaluation

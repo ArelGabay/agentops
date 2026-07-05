@@ -518,17 +518,17 @@ V2 is on track when the app feels complete in its current scope, the SDK and bac
 - [x] Dashboard time-range filters and comparisons
 - [x] Provider-specific status adapters for OpenAI, Claude, and Gemini
 - [x] Portfolio case study write-up
-- [ ] Selective explanatory comments for complex code paths
+- [x] Selective explanatory comments for complex code paths
 - [ ] Live provider verification for OpenAI, Claude, and Gemini
 - [ ] **V2 release hardening and sign-off**
 
 ## Next Milestone
 
-The next engineering milestone is selective explanatory comments for complex code paths:
+The next engineering milestone is live provider verification for OpenAI, Claude, and Gemini:
 
-- add short teaching comments only where the logic is genuinely subtle
-- make the SDK, status flow, and tricky UI/data paths easier to read directly in code
-- keep the codebase readable without turning it into a wall of comments
+- verify real OpenAI, Claude, and Gemini responses through manual SDK-backed smoke tests
+- confirm raw provider status and normalized AgentOps status are both stored correctly
+- keep this verification env-gated and out of normal CI
 
 ## Project Philosophy
 

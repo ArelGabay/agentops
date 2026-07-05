@@ -6,6 +6,7 @@ from sqlalchemy.orm import Mapped, mapped_column
 
 from app.database import Base
 
+# This model is reserved for storing tool call records in the database.
 
 class ToolCall(Base):
     __tablename__ = "tool_calls"

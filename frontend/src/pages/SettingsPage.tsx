@@ -10,6 +10,9 @@ import { NoticeCard } from "../components/ui/NoticeCard";
 import { useSettingsSummary, useUpdateSettingsPreferences } from "../hooks";
 import type { SettingsPreferencesUpdate } from "../types";
 
+// SettingsPage loads backend preferences into a local form, lets the user edit
+// them, and then saves them back through one settings mutation.
+
 function Field({ label, children }: { label: string; children: ReactNode }) {
   return (
     <label className="block">
@@ -90,6 +93,8 @@ export function SettingsPage() {
   const isLoading = settingsQuery.isLoading;
   const isError = settingsQuery.isError;
 
+  // The backend is the source of truth, so the form re-hydrates itself
+  // whenever fresh settings data arrives.
   useEffect(() => {
     if (!settings) {
       return;
@@ -111,6 +116,8 @@ export function SettingsPage() {
     accent_color: accentColor,
   };
 
+  // Save stays disabled until the local form actually differs from the last
+  // backend-backed preferences we loaded.
   const isDirty =
     preferences !== undefined &&
     (workspaceName !== preferences.workspace_name ||
@@ -122,6 +129,8 @@ export function SettingsPage() {
     setSaveMessage(null);
 
     try {
+      // The mutation persists the current local form values; a refetch then
+      // reloads the backend-confirmed version into the page.
       await updateSettingsMutation.mutateAsync(formValues);
       setSaveMessage("Settings saved.");
       void settingsQuery.refetch();

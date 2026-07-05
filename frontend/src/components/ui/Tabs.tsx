@@ -8,6 +8,9 @@ type TabsProps = {
   onChange: (label: string) => void;
 };
 
+// Tabs is a controlled UI component, so the parent page decides which tab is
+// active and what should happen when the user switches tabs.
+
 export function Tabs({ activeLabel, items, onChange }: TabsProps) {
   return (
     <div

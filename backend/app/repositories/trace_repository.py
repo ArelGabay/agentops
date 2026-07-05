@@ -3,6 +3,7 @@ from sqlalchemy.orm import Session
 from app.models import Trace
 from app.schemas import TraceCreate
 
+# This repository handles trace database queries and persistence.
 
 def create_trace(db: Session, trace_data: TraceCreate) -> Trace:
     trace = Trace(**trace_data.model_dump())

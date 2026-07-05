@@ -4,6 +4,8 @@ from sqlalchemy.orm import Session
 
 from app.models import Trace
 
+# This repository collects the database queries used to build
+# dashboard summaries and aggregated metrics.
 
 def list_dashboard_traces_since(
     db: Session,

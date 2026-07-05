@@ -1,3 +1,5 @@
+# This package re-exports the SQLAlchemy models used across the backend.
+
 from app.models.agent import Agent
 from app.models.evaluation import Evaluation
 from app.models.span import Span

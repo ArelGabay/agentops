@@ -1,3 +1,6 @@
+# This package exposes the main SDK entrypoints used by applications:
+# the API client, trackers, error types, and provider status adapter.
+
 from agentops.client import AgentOpsClient
 from agentops.trackers import SpanTracker, TraceTracker
 from agentops.errors import (

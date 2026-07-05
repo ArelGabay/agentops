@@ -1,6 +1,9 @@
 import type { ReactNode } from 'react'
 import { ArrowDownRight, ArrowUpRight } from 'lucide-react'
 
+// StatList renders ranked or summarized label/value rows with optional trend
+// and icon metadata.
+
 type StatTrend = 'up' | 'down' | 'neutral'
 
 type StatListItem = {

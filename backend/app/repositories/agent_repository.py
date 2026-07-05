@@ -2,6 +2,7 @@ from sqlalchemy.orm import Session, selectinload
 
 from app.models import Agent
 
+# This repository handles database reads for agent records.
 
 def get_agent_by_id(db: Session, agent_id: str) -> Agent | None:
     return db.query(Agent).filter(Agent.id == agent_id).first()

@@ -3,6 +3,8 @@ from fastapi import APIRouter
 from app.controllers.health_controller import health_check
 from app.schemas.health_schema import HealthResponse
 
+# This route module exposes the lightweight health-check endpoint.
+
 router = APIRouter(prefix="/health", tags=["Health"])
 
 

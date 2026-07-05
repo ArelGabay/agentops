@@ -1,3 +1,5 @@
+// PageHeader gives route-level pages a consistent title and description block.
+
 type PageHeaderProps = {
   title: string
   description: string

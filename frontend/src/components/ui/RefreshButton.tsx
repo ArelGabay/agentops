@@ -2,6 +2,9 @@ import { RefreshCw } from "lucide-react";
 
 import { Button } from "./Button";
 
+// This shared button keeps refresh actions visually consistent across pages
+// that refetch API-backed data.
+
 type RefreshButtonProps = {
   isRefreshing?: boolean;
   onRefresh: () => void;

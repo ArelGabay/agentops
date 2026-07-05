@@ -2,6 +2,8 @@ from sqlalchemy.orm import Session
 
 from app.models import SettingsPreference
 
+# This repository handles database access for saved settings preferences.
+
 def get_settings_preference(db: Session) -> SettingsPreference | None:
     return db.query(SettingsPreference).first()
 

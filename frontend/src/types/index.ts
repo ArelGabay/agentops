@@ -1,3 +1,5 @@
+// This file re-exports the shared frontend API types from one import surface.
+
 export type {
   AgentSummary,
   DashboardMetrics,

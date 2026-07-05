@@ -11,6 +11,9 @@ import { SearchInput } from "../components/ui/SearchInput";
 import { StatusBadge } from "../components/ui/StatusBadge";
 import { useAgentsSummary } from "../hooks";
 
+// AgentsPage turns the backend summary response into a read-only operational
+// directory of agents, metrics, and recent status information.
+
 const metricCardTemplates = [
   {
     title: "Total Agents",
@@ -130,6 +133,8 @@ export function AgentsPage() {
       : null;
   const totalTraces = agents.reduce((sum, agent) => sum + agent.trace_count, 0);
 
+  // These cards reuse one visual template but swap in live agent metrics from
+  // the backend summary response.
   const agentMetricCards = metricCardTemplates.map((metric) => {
     if (metric.title === "Total Agents") {
       return {
@@ -185,6 +190,7 @@ export function AgentsPage() {
   });
 
   const agentRows: AgentRow[] = agents.map((agent) => {
+    // Only statuses the badge component understands should reach the table UI.
     const lastStatus =
       agent.last_trace_status === "success" ||
       agent.last_trace_status === "error" ||
@@ -208,6 +214,8 @@ export function AgentsPage() {
 
   const normalizedSearchQuery = searchQuery.trim().toLowerCase();
 
+  // Search is applied to the already-shaped table rows so the page filters the
+  // exact values the user can see on screen.
   const filteredAgentRows = agentRows.filter((agent) => {
     if (normalizedSearchQuery.length === 0) {
       return true;

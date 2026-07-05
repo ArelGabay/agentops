@@ -2,6 +2,9 @@ import type { ReactNode } from "react";
 
 import { Card } from "./Card";
 
+// NoticeCard is the shared inline message surface for loading, info,
+// and error notices.
+
 type NoticeCardProps = {
   children: ReactNode;
   tone?: "info" | "error";

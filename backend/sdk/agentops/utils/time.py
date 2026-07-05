@@ -1,5 +1,8 @@
 from datetime import UTC, datetime
 
+# These helpers keep tracker timestamps and latency formatting consistent
+# across the SDK.
+
 
 def utc_now() -> datetime:
     return datetime.now(UTC)

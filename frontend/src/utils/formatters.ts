@@ -1,3 +1,6 @@
+// Shared formatting helpers keep numbers, dates, latency, and currency
+// consistent across the dashboard and detail pages.
+
 export function formatNumber(value: number) {
   return new Intl.NumberFormat("en-US").format(value);
 }

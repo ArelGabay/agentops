@@ -1,3 +1,6 @@
+// These types mirror the backend API contracts so frontend pages can work
+// with typed request/response data instead of loose objects.
+
 export type TraceListItem = {
   id: string;
   agent_id: string;

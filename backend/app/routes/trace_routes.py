@@ -16,8 +16,13 @@ from app.schemas import (
     TraceResponse,
 )
 
+# This route module registers trace list, detail, and ingestion endpoints
+# while keeping route wiring separate from trace business logic.
+
 router = APIRouter(prefix="/traces", tags=["Traces"])
 
+# Query validation belongs here because the route layer defines the public
+# HTTP contract for list endpoints.
 LimitQuery = Annotated[int, Query(ge=1, le=100)]
 
 

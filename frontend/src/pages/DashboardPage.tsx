@@ -24,6 +24,9 @@ import { StatList } from "../components/ui/StatList";
 import { StatusBadge } from "../components/ui/StatusBadge";
 import { TablePreview } from "../components/ui/TablePreview";
 
+// DashboardPage turns one aggregated backend summary into the full overview
+// surface: KPI cards, charts, status mix, top agents, and recent traces.
+
 const metricCardTemplates = [
   {
     title: "Total Traces",
@@ -149,6 +152,8 @@ export function DashboardPage() {
     "90d": "Last 90 days",
   };
 
+  // One selected range drives every dashboard section so the metrics and charts
+  // always describe the same backend time window.
   const dashboardMetricCards = metricCardTemplates.map((metric) => {
     if (metric.title === "Total Traces") {
       return {
@@ -218,6 +223,8 @@ export function DashboardPage() {
     inProgress: summary?.status_counts.in_progress ?? 0,
   };
 
+  // Status counts are reshaped here for the donut legend instead of forcing
+  // the presentational component to understand the backend response shape.
   const formatStatusValue = (count: number) => {
     const percent = totalTraces > 0 ? (count / totalTraces) * 100 : 0;
     return `${formatNumber(count)} (${formatPercent(percent)})`;
@@ -264,6 +271,8 @@ export function DashboardPage() {
     })) ?? [];
   const timeSeries = summary?.time_series ?? [];
 
+  // The shared chart component only needs label/value points, so the page
+  // adapts the richer API time-series into that simple shape here.
   const traceChartPoints = timeSeries.map((point) => ({
     label: point.date,
     value: point.trace_count,

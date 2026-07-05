@@ -1,5 +1,8 @@
 import { Check } from 'lucide-react'
 
+// CheckboxRow is a small presentational row for static or read-only checklist
+// style settings content.
+
 type CheckboxRowProps = {
   title: string
   description?: string

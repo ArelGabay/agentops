@@ -1,3 +1,5 @@
+// TagList renders small label chips for compact metadata groups.
+
 type TagListProps = {
   tags: string[]
 }

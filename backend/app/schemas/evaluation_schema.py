@@ -3,6 +3,9 @@ from decimal import Decimal
 from typing import Literal
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
+# This file defines the evaluation data shapes used by the API
+# for validation and responses.
+
 def normalize_result(value: str) -> str:
     return value.strip().lower().replace("_", "-").replace(" ", "-")
 

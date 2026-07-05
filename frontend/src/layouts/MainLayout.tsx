@@ -2,6 +2,9 @@ import { Outlet } from 'react-router-dom'
 
 import { Sidebar } from '../components/layout/Sidebar'
 
+// MainLayout gives every page the shared dashboard shell: sidebar navigation
+// on the left and the routed page content on the right.
+
 export function MainLayout() {
   return (
     <div className="min-h-screen bg-app-background text-slate-100">

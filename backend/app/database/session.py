@@ -3,6 +3,9 @@ from sqlalchemy.orm import DeclarativeBase, sessionmaker
 
 from app.config.settings import settings
 
+# This file creates the shared database engine and session factory
+# used by the backend.
+
 
 class Base(DeclarativeBase):
     pass

@@ -1,5 +1,8 @@
 import { Search } from "lucide-react";
 
+// SearchInput is the shared search box used by list pages for local text
+// filtering.
+
 type SearchInputProps = {
   ariaLabel?: string;
   placeholder: string;

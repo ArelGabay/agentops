@@ -13,6 +13,9 @@ import { NoticeCard } from "../components/ui/NoticeCard";
 import { useTraceDetail } from "../hooks";
 import { ApiError } from "../services/apiClient";
 
+// TraceDetailsPage is the main debugging workspace. It organizes one trace,
+// its spans, and its evaluations into tabs plus a selected-span side panel.
+
 type TraceDetailsTab =
   | "Timeline"
   | "Spans"
@@ -155,6 +158,8 @@ export function TraceDetailsPage() {
     );
   }
 
+  // The timeline preview is derived from spans so the page can keep the raw
+  // API response separate from the smaller visual shape the component needs.
   const timelineItems = trace.spans.map((span, index) => ({
     label: span.name,
     sublabel: span.span_type,
@@ -172,6 +177,8 @@ export function TraceDetailsPage() {
         trace.spans[0] ??
         null);
 
+  // When no explicit span is selected yet, the page defaults to the first span
+  // so the sidebar can still show useful detail immediately.
   const summaryItems = selectedSpan
     ? [
         { label: "Span ID", value: selectedSpan.id },
@@ -215,6 +222,8 @@ export function TraceDetailsPage() {
     { label: "Total Cost", value: formatCurrency(trace.total_cost) },
   ];
 
+  // Raw provider status is shown only in attributes so badges and table views
+  // stay normalized while the deeper debugging data remains available here.
   const selectedSpanAttributeItems = selectedSpan
     ? [
         { label: "Span ID", value: selectedSpan.id },

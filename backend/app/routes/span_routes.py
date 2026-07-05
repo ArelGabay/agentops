@@ -5,6 +5,8 @@ from app.controllers import create_span_controller
 from app.database import get_db_session
 from app.schemas import SpanCreate, SpanResponse
 
+# This route module registers the span ingestion endpoint.
+
 router = APIRouter(prefix="/spans", tags=["Spans"])
 
 

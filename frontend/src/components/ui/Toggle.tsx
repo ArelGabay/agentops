@@ -1,3 +1,5 @@
+// Toggle is a small presentational switch used for simple on/off UI states.
+
 type ToggleProps = {
   checked?: boolean
 }

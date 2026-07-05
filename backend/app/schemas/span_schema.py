@@ -4,6 +4,9 @@ from pydantic import BaseModel, ConfigDict, model_validator
 
 from app.schemas.status_schema import normalize_status_payload
 
+# This file defines the span data shapes used by the API
+# for validation and responses.
+
 
 class SpanCreate(BaseModel):
     trace_id: str

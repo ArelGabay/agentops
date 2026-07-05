@@ -1,5 +1,8 @@
 import type { ButtonHTMLAttributes, ReactNode } from "react";
 
+// IconButton keeps small icon-only actions accessible with shared labeling
+// and focus styles.
+
 type IconButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & {
   children: ReactNode;
   label: string;

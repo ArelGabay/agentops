@@ -10,6 +10,9 @@ import { IntegrationsPage } from "../pages/IntegrationsPage";
 import { TraceDetailsPage } from "../pages/TraceDetailsPage";
 import { TracesPage } from "../pages/TracesPage";
 
+// Route registration lives here so page components stay focused on UI and
+// data flow instead of owning browser navigation setup.
+
 export const router = createBrowserRouter([
   {
     path: "/",

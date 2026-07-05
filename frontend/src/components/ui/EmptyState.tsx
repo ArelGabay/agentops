@@ -1,5 +1,8 @@
 import type { ReactNode } from "react";
 
+// EmptyState gives pages a consistent way to explain missing data or
+// intentionally unavailable product areas.
+
 type EmptyStateProps = {
   title: string;
   description?: string;

@@ -11,6 +11,9 @@ try:
 except ImportError:
     BaseCallbackHandler = object  # type: ignore[misc,assignment]
 
+# This callback handler observes LangChain runs and reports them to AgentOps.
+# Root runs become traces, and nested runs become spans under that trace.
+
 
 class AgentOpsLangChainCallbackHandler(BaseCallbackHandler):
     def __init__(
@@ -26,6 +29,8 @@ class AgentOpsLangChainCallbackHandler(BaseCallbackHandler):
 
         self.client = client
         self.agent_id = agent_id
+        # These dictionaries track run state across callback events because
+        # LangChain delivers start/end/error data in separate method calls.
         self.run_started_at: dict[str, Any] = {}
         self.run_inputs: dict[str, Any] = {}
         self.run_names: dict[str, str] = {}
@@ -46,6 +51,8 @@ class AgentOpsLangChainCallbackHandler(BaseCallbackHandler):
         run_key = str(run_id)
         parent_key = str(parent_run_id) if parent_run_id else None
 
+        # Each run records enough context here so later end/error callbacks
+        # can build the final trace or span payload.
         self.run_started_at[run_key] = utc_now()
         self.run_inputs[run_key] = inputs
         self.run_names[run_key] = self._run_name(serialized)
@@ -70,6 +77,8 @@ class AgentOpsLangChainCallbackHandler(BaseCallbackHandler):
         ended_at = utc_now()
 
         if parent_key is None:
+            # The root LangChain run becomes the trace. Only after we have the
+            # backend trace id can any queued child spans be flushed.
             trace = self.client.create_trace(
                 agent_id=self.agent_id,
                 status="success",
@@ -83,6 +92,7 @@ class AgentOpsLangChainCallbackHandler(BaseCallbackHandler):
             self._flush_pending_spans(run_key)
             return
 
+        # Nested runs become spans under the already-known root trace.
         self._create_or_queue_span(
             root_key=root_key,
             payload={
@@ -113,6 +123,8 @@ class AgentOpsLangChainCallbackHandler(BaseCallbackHandler):
         ended_at = utc_now()
 
         if parent_key is None:
+            # A failing root run still becomes the trace so the backend records
+            # the top-level failure and any queued child spans can be attached.
             trace = self.client.create_trace(
                 agent_id=self.agent_id,
                 status="error",
@@ -126,6 +138,8 @@ class AgentOpsLangChainCallbackHandler(BaseCallbackHandler):
             self._flush_pending_spans(run_key)
             return
 
+        # Nested failures still report as spans so the trace detail page can
+        # show which step broke inside the larger run.
         self._create_or_queue_span(
             root_key=root_key,
             payload={
@@ -148,6 +162,8 @@ class AgentOpsLangChainCallbackHandler(BaseCallbackHandler):
         trace_id = self.trace_ids.get(root_key)
 
         if trace_id is None:
+            # Child callbacks can finish before the root trace exists, so their
+            # span payloads wait here until the trace id is available.
             self.pending_span_payloads.setdefault(root_key, []).append(payload)
             return
 
@@ -159,12 +175,16 @@ class AgentOpsLangChainCallbackHandler(BaseCallbackHandler):
         if trace_id is None:
             return
 
+        # Once the root trace exists, any child span payloads collected earlier
+        # can be sent in the original callback order.
         pending_payloads = self.pending_span_payloads.pop(root_key, [])
 
         for payload in pending_payloads:
             self.client.create_span(trace_id=trace_id, **payload)
 
     def _run_name(self, serialized: dict[str, Any] | None) -> str:
+        # LangChain serializes names in a few different shapes, so this helper
+        # chooses the best available label for the AgentOps timeline.
         if serialized is None:
             return "LangChain run"
 

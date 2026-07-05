@@ -9,6 +9,9 @@ from app.schemas.evaluation_schema import EvaluationReadResponse
 from app.schemas.span_schema import SpanReadResponse
 from app.schemas.status_schema import normalize_status_payload
 
+# This file defines the trace data shapes used by the API
+# for validation and responses.
+
 
 class TraceCreate(BaseModel):
     agent_id: str

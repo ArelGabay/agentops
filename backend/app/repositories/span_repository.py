@@ -3,6 +3,7 @@ from sqlalchemy.orm import Session
 from app.models import Span
 from app.schemas import SpanCreate
 
+# This repository handles span database queries and persistence.
 
 def create_span(db: Session, span_data: SpanCreate) -> Span:
     span = Span(**span_data.model_dump())

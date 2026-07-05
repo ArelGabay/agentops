@@ -2,6 +2,9 @@ import type { ReactNode } from 'react'
 
 import { Card } from './Card'
 
+// ChartCard gives charts a shared title/action frame so pages can stay
+// focused on data shaping instead of repeated panel markup.
+
 type ChartCardProps = {
   title: string
   action?: ReactNode

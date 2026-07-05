@@ -5,6 +5,9 @@ from agentops.client import AgentOpsClient
 from agentops.utils import latency_ms, to_iso, utc_now
 from agentops.status_adapters import adapt_provider_status
 
+# SpanTracker is the smaller SDK context manager used for one step inside
+# a larger trace, such as an LLM call or tool lookup.
+
 
 class SpanTracker:
     def __init__(
@@ -30,6 +33,7 @@ class SpanTracker:
         self.response: dict[str, Any] | None = None
 
     def __enter__(self) -> Self:
+        # The span timing window starts when the wrapped code block begins.
         self.started_at = utc_now()
         return self
 
@@ -41,6 +45,8 @@ class SpanTracker:
     ) -> None:
         self.ended_at = utc_now()
 
+        # Error exits override everything else. Otherwise, provider-aware
+        # tracking can translate raw provider statuses before success fallback.
         if exc_type:
             status = "error"
             raw_status = self.raw_status
@@ -52,6 +58,7 @@ class SpanTracker:
             status = "success"
             raw_status = None
 
+        # The tracker sends one final span payload when the context block ends.
         self.response = self.client.create_span(
             trace_id=self.trace_id,
             name=self.name,
@@ -66,6 +73,8 @@ class SpanTracker:
         )
 
     def set_output(self, output_text: str) -> None:
+        # Output is stored separately so callers can attach the final step
+        # result right before the span closes.
         self.output_text = output_text
 
     @property

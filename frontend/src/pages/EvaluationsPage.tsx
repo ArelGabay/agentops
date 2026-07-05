@@ -35,6 +35,9 @@ import {
   formatScore,
 } from "../utils/formatters";
 
+// EvaluationsPage turns evaluation rows into a quality-monitoring view with
+// summary cards, honest empty analytics states, and a searchable table.
+
 const metricCardTemplates = [
   {
     title: "Total Evaluations",
@@ -168,6 +171,8 @@ export function EvaluationsPage() {
         hallucinationScores.length
       : 0;
 
+  // Metric cards are derived from the same loaded evaluation set as the table
+  // so the summary and row view stay in sync.
   const evaluationMetricCards = metricCardTemplates.map((metric) => {
     if (metric.title === "Total Evaluations") {
       return {
@@ -227,6 +232,8 @@ export function EvaluationsPage() {
     { totalScore: number; count: number; createdAt: number }
   >();
 
+  // Score-over-time points are grouped client-side from the loaded rows
+  // because the backend does not expose a dedicated evaluation chart API yet.
   for (const evaluation of evaluations) {
     const score = Number(evaluation.score);
 

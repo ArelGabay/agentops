@@ -1,5 +1,7 @@
 import type { ReactNode } from 'react'
 
+// KeyValueList renders compact label/value metadata blocks for detail views.
+
 type KeyValueItem = {
   label: string
   value: ReactNode

@@ -1,5 +1,8 @@
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
+# This file keeps the app settings in one place.
+# The rest of the backend reads config from here.
+
 
 class Settings(BaseSettings):
     app_name: str = "AgentOps API"

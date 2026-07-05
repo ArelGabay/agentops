@@ -7,6 +7,9 @@ from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.database import Base
 
+# This model defines how tracked agents are stored in the database.
+# Agents are the top-level owners of traces.
+
 if TYPE_CHECKING:
     from app.models.trace import Trace
 
