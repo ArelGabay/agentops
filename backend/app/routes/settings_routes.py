@@ -12,6 +12,9 @@ from app.schemas import (
     SettingsSummaryResponse,
 )
 
+# This route module exposes Settings page endpoints and leaves preference
+# rules to the controller and service layers.
+
 
 router = APIRouter(prefix="/settings", tags=["Settings"])
 

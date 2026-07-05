@@ -1,5 +1,8 @@
 import type { ReactNode } from 'react'
 
+// FoundationPanel is a simple framed content block for explanatory or
+// documentation-style UI sections.
+
 type FoundationPanelProps = {
   title: string
   children: ReactNode

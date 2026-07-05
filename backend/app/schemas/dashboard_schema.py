@@ -5,6 +5,8 @@ from pydantic import BaseModel
 
 from app.schemas.trace_schema import TraceListResponse
 
+# This file defines the dashboard response shapes returned by the API.
+
 
 class DashboardMetricsResponse(BaseModel):
     total_traces: int

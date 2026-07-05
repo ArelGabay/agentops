@@ -11,6 +11,9 @@ import {
 
 import { apiGet, apiPut } from "./apiClient";
 
+// These functions map product concepts like traces and settings to concrete
+// backend endpoints used by hooks and pages.
+
 export function getTraces(limit = 25) {
   return apiGet<TraceListItem[]>(`/traces?limit=${limit}`);
 }

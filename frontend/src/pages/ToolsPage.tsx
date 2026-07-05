@@ -5,6 +5,9 @@ import { Button } from "../components/ui/Button";
 import { Card } from "../components/ui/Card";
 import { EmptyState } from "../components/ui/EmptyState";
 
+// ToolsPage is intentionally honest: it explains the product direction for
+// tool observability without pretending live tool browsing already exists.
+
 export function ToolsPage() {
   return (
     <>

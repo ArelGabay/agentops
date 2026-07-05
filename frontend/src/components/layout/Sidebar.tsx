@@ -9,6 +9,9 @@ import {
 } from "lucide-react";
 import { NavLink } from "react-router-dom";
 
+// Sidebar owns the persistent product navigation so every visible item maps
+// to a real route in the current app surface.
+
 const navItems = [
   { label: "Dashboard", href: "/dashboard", icon: LayoutDashboard },
   { label: "Agents", href: "/agents", icon: Users },

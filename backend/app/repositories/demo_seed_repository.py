@@ -3,6 +3,9 @@ from sqlalchemy.orm import Session
 
 from app.models import Agent, Evaluation, Span, Trace
 
+# This repository handles the database reads and writes needed
+# for demo seed creation, reset, and cleanup.
+
 @dataclass(frozen=True)
 class DemoDataCounts:
     agents: int

@@ -5,6 +5,9 @@ from sqlalchemy.orm import Session
 from app.repositories import list_agents_with_traces
 from app.schemas import AgentSummaryResponse
 
+# This service turns raw agent + trace data into the summary view
+# returned by the Agents page.
+
 
 def get_agents_summary(db: Session) -> list[AgentSummaryResponse]:
     agents = list_agents_with_traces(db)
@@ -13,6 +16,8 @@ def get_agents_summary(db: Session) -> list[AgentSummaryResponse]:
 
 
 def _build_agent_summary(agent) -> AgentSummaryResponse:
+    # Sorting traces here lets the summary consistently use the latest run
+    # for "last seen" details without pushing that decision into the UI.
     traces = sorted(
         agent.traces,
         key=lambda trace: trace.started_at,
@@ -23,6 +28,7 @@ def _build_agent_summary(agent) -> AgentSummaryResponse:
     successful_traces = sum(1 for trace in traces if trace.status == "success")
     success_rate = (successful_traces / trace_count) * 100 if trace_count > 0 else 0
 
+    # Average latency should ignore traces that never recorded a duration.
     traces_with_latency = [trace for trace in traces if trace.latency_ms is not None]
     average_latency_ms = (
         sum(trace.latency_ms or 0 for trace in traces_with_latency)
@@ -33,6 +39,8 @@ def _build_agent_summary(agent) -> AgentSummaryResponse:
 
     latest_trace = traces[0] if traces else None
 
+    # Token and cost totals are aggregated here so the page gets one ready-made
+    # summary object instead of recomputing metrics in multiple places.
     total_tokens = sum(trace.total_tokens or 0 for trace in traces)
     total_cost = sum(Decimal(trace.total_cost or 0) for trace in traces)
 

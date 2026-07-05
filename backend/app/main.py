@@ -11,6 +11,8 @@ from app.routes import (
     settings_router,
 )
 
+# This file builds the FastAPI app and registers the API routes.
+
 app = FastAPI(
     title="AgentOps API",
     version="0.1.0",

@@ -1,3 +1,5 @@
+# This package re-exports the controller functions used by the route layer.
+
 from app.controllers.health_controller import health_check
 from app.controllers.evaluation_controller import (
     create_evaluation_controller,

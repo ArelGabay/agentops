@@ -4,6 +4,9 @@ from datetime import UTC, datetime
 from app.database import SessionLocal
 from app.services import DemoSeedResetRequiredError, seed_demo_data
 
+# This file lets us seed demo data from the terminal.
+# It reads command flags, opens the database, runs the seed service,
+# and prints the result.
 
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(
@@ -34,6 +37,7 @@ def parse_args() -> argparse.Namespace:
     return parser.parse_args()
 
 
+# If the user gives base-time as text, we turn it into a real UTC datetime.
 def parse_base_time(value: str | None) -> datetime | None:
     if value is None:
         return None
@@ -46,6 +50,7 @@ def parse_base_time(value: str | None) -> datetime | None:
     return parsed.astimezone(UTC)
 
 
+# This helper prints a simple terminal message after the seed run finishes.
 def print_summary(summary) -> None:
     if summary.dry_run:
         if summary.found_existing_data:
@@ -92,9 +97,12 @@ def main() -> None:
     except ValueError as error:
         raise SystemExit(f"Invalid --base-time: {error}") from error
 
+    # Because this script runs from the terminal, it opens the DB session itself.
     db = SessionLocal()
 
     try:
+        # The real seeding logic lives in the service.
+        # This script only passes the user options into that service.
         try:
             summary = seed_demo_data(
                 db,

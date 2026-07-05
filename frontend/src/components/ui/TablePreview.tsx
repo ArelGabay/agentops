@@ -1,5 +1,8 @@
 import type { ReactNode } from 'react'
 
+// TablePreview is a simple reusable table shell for pages that already shaped
+// their rows into display-ready values.
+
 type TablePreviewProps = {
   columns: string[]
   rows: ReactNode[][]

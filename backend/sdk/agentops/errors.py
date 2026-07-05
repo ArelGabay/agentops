@@ -1,3 +1,6 @@
+# These errors give SDK users one small exception family instead of making
+# them reason directly about requests or provider-mapping internals.
+
 class AgentOpsError(Exception):
     """Base exception for SDK errors."""
 

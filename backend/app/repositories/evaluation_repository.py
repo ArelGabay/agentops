@@ -3,6 +3,7 @@ from sqlalchemy.orm import Session
 from app.models import Evaluation
 from app.schemas import EvaluationCreate
 
+# This repository handles evaluation database queries and persistence.
 
 def create_evaluation(db: Session, evaluation_data: EvaluationCreate) -> Evaluation:
     evaluation = Evaluation(**evaluation_data.model_dump())

@@ -1,3 +1,5 @@
+# This package re-exports the FastAPI routers assembled by the app entrypoint.
+
 from app.routes.health_routes import router as health_router
 from app.routes.evaluation_routes import router as evaluation_router
 from app.routes.span_routes import router as span_router

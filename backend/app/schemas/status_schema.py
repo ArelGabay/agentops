@@ -1,5 +1,8 @@
 from typing import Any
 
+# This file keeps shared status normalization helpers used before
+# trace and span data reaches the rest of the backend.
+
 VALID_STATUSES = {
     "success",
     "error",

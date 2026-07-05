@@ -5,6 +5,9 @@ from agentops.client import AgentOpsClient
 from agentops.utils import latency_ms, to_iso, utc_now
 from agentops.status_adapters import adapt_provider_status
 
+# TraceTracker is the main SDK context manager for one observed agent run.
+# It measures timing locally and reports the final trace when the block exits.
+
 
 class TraceTracker:
     def __init__(
@@ -26,6 +29,8 @@ class TraceTracker:
         self.response: dict[str, Any] | None = None
 
     def __enter__(self) -> Self:
+        # The start time is captured on entry so latency reflects only the
+        # user code wrapped by the context manager.
         self.started_at = utc_now()
         return self
 
@@ -37,6 +42,9 @@ class TraceTracker:
     ) -> None:
         self.ended_at = utc_now()
 
+        # Error exits always report "error". Otherwise, provider-aware tracking
+        # can translate a provider-native raw status before we fall back to the
+        # default success path.
         if exc_type:
             status = "error"
             raw_status = self.raw_status
@@ -48,6 +56,7 @@ class TraceTracker:
             status = "success"
             raw_status = None
 
+        # The tracker reports one final trace payload when the context ends.
         self.response = self.client.create_trace(
             agent_id=self.agent_id,
             status=status,
@@ -60,6 +69,8 @@ class TraceTracker:
         )
 
     def set_output(self, output_text: str) -> None:
+        # Output is stored incrementally so user code can set it whenever the
+        # final agent response becomes available.
         self.output_text = output_text
 
     @property

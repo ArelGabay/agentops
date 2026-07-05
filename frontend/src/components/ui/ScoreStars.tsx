@@ -1,5 +1,7 @@
 import { Star } from 'lucide-react'
 
+// ScoreStars converts a 0-5 count into a small star-based quality indicator.
+
 type ScoreStarsProps = {
   count: number
   tone?: 'green' | 'amber' | 'red'

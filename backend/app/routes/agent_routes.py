@@ -5,6 +5,8 @@ from app.controllers import get_agents_summary_controller
 from app.database import get_db_session
 from app.schemas import AgentSummaryResponse
 
+# This route module registers the API endpoint for the Agents page summary.
+
 
 router = APIRouter(prefix="/agents", tags=["Agents"])
 

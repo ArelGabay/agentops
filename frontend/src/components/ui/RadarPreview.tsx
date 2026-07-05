@@ -1,3 +1,6 @@
+// RadarPreview is a static visual placeholder used where a full radar chart
+// experience is not implemented yet.
+
 export function RadarPreview() {
   return (
     <div className="flex h-60 items-center justify-center">

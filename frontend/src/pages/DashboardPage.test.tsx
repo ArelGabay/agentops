@@ -4,6 +4,9 @@ import { fireEvent, screen } from "@testing-library/react";
 import { DashboardPage } from "./DashboardPage";
 import { renderWithProviders } from "../tests/render";
 
+// These tests protect dashboard data states and the range preset behavior
+// that drives the backend summary query.
+
 const mockUseDashboardSummary = vi.fn();
 
 vi.mock("../hooks", () => ({

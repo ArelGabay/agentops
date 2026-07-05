@@ -6,6 +6,8 @@ from sqlalchemy.orm import Mapped, mapped_column
 
 from app.database import Base
 
+# This model defines how spans are stored in the database.
+# Spans are smaller steps that belong to one trace.
 
 class Span(Base):
     __tablename__ = "spans"

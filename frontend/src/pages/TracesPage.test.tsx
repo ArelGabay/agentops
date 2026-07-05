@@ -4,6 +4,9 @@ import { fireEvent, screen } from "@testing-library/react";
 import { TracesPage } from "./TracesPage";
 import { renderWithProviders } from "../tests/render";
 
+// These tests protect the main traces table states: loading, error, empty,
+// search filtering, and successful row rendering.
+
 const mockUseTraces = vi.fn();
 
 vi.mock("../hooks", () => ({

@@ -15,8 +15,13 @@ from app.schemas import (
     SettingsUnavailableFeatureResponse,
 )
 
+# This service builds the Settings page response and owns the workflow
+# for reading and saving workspace preferences.
+
 
 def _build_default_preferences() -> SettingsPreferencesResponse:
+    # These defaults keep the Settings page usable before any preference row
+    # has been saved to the database.
     return SettingsPreferencesResponse(
         workspace_name=settings.app_name,
         timezone="UTC",
@@ -28,6 +33,8 @@ def _build_default_preferences() -> SettingsPreferencesResponse:
 def get_settings_summary(db: Session) -> SettingsSummaryResponse:
     preference = get_settings_preference(db)
 
+    # The service falls back to defaults when no row exists so the frontend
+    # always receives a complete settings object.
     preferences = (
         SettingsPreferencesResponse(
             workspace_name=preference.workspace_name,
@@ -39,6 +46,8 @@ def get_settings_summary(db: Session) -> SettingsSummaryResponse:
         else _build_default_preferences()
     )
 
+    # Capability and unavailable-feature lists are assembled here because they
+    # describe product state, not database persistence.
     return SettingsSummaryResponse(
         app=SettingsAppResponse(
             name=settings.app_name,
@@ -109,6 +118,8 @@ def save_settings_preferences(
 ) -> SettingsPreferencesResponse:
     preference = get_settings_preference(db)
 
+    # Settings preferences behave like a single saved record, so the service
+    # decides between first-time creation and in-place update.
     if preference is None:
         preference = create_settings_preference(
             db,

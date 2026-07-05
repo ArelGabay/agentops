@@ -1,3 +1,5 @@
+# This package re-exports the repository functions used by the service layer.
+
 from app.repositories.agent_repository import (
     get_agent_by_id,
     list_agents_with_traces,

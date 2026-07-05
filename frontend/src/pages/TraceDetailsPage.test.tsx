@@ -4,6 +4,9 @@ import { fireEvent, screen } from "@testing-library/react";
 import { TraceDetailsPage } from "./TraceDetailsPage";
 import { renderWithRoute } from "../tests/render";
 
+// These tests cover the trace-details page states plus the main tab and
+// selected-span interactions that power the debugging workspace.
+
 const mockUseTraceDetail = vi.fn();
 
 vi.mock("../hooks", () => ({

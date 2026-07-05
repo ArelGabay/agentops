@@ -3,6 +3,7 @@ from decimal import Decimal
 
 from pydantic import BaseModel
 
+# This file defines the agent data shapes returned by the API.
 
 class AgentSummaryResponse(BaseModel):
     agent_id: str

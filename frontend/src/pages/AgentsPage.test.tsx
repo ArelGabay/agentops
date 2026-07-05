@@ -4,6 +4,9 @@ import { fireEvent, screen } from "@testing-library/react";
 import { AgentsPage } from "./AgentsPage";
 import { renderWithProviders } from "../tests/render";
 
+// These tests protect the main Agents page data states: loading, error,
+// empty, search filtering, and successful rendering.
+
 const mockUseAgentsSummary = vi.fn();
 
 vi.mock("../hooks", () => ({

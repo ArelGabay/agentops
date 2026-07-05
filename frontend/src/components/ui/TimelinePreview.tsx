@@ -1,5 +1,8 @@
 import type { ReactNode } from 'react'
 
+// TimelinePreview renders a simplified trace timeline from already-shaped
+// layout data prepared by the page.
+
 type TimelineItem = {
   label: string
   sublabel?: string

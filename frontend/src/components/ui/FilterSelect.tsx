@@ -1,5 +1,8 @@
 import { ChevronDown } from "lucide-react";
 
+// FilterSelect is the shared dropdown used by table pages for simple
+// local filtering controls.
+
 type FilterSelectOption = {
   label: string;
   value: string;

@@ -3,6 +3,8 @@ import { ArrowDownRight, ArrowUpRight } from 'lucide-react'
 
 import { Card } from '../ui/Card'
 
+// MetricCard is the reusable KPI card used across overview-style pages.
+
 type MetricTone = 'violet' | 'emerald' | 'blue' | 'amber' | 'red'
 type MetricTrend = 'up' | 'down' | 'neutral'
 

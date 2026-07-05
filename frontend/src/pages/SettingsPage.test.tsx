@@ -4,6 +4,9 @@ import { fireEvent, screen, waitFor } from "@testing-library/react";
 import { SettingsPage } from "./SettingsPage";
 import { renderWithProviders } from "../tests/render";
 
+// These tests protect the settings form lifecycle: loading, hydration,
+// dirty-state detection, save success, and save failure.
+
 const mockUseSettingsSummary = vi.fn();
 const mockMutateAsync = vi.fn();
 

@@ -1,5 +1,7 @@
 from typing import NotRequired, TypedDict
 
+# These payload types describe the data shape the SDK sends to the backend.
+
 
 class TracePayload(TypedDict):
     agent_id: str

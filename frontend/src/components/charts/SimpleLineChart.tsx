@@ -3,6 +3,9 @@ export type SimpleLineChartPoint = {
   value: number | null;
 };
 
+// This small chart component expects already-prepared time-series points, so
+// pages can reuse one simple visual without pulling in a heavier chart library.
+
 type SimpleLineChartProps = {
   ariaLabel: string;
   points: SimpleLineChartPoint[];
@@ -32,6 +35,8 @@ export function SimpleLineChart({
     .map((point) => point.value)
     .filter((value): value is number => value !== null);
 
+  // Empty and all-zero series both render the same placeholder so the UI stays
+  // honest when the backend has no meaningful chart data yet.
   if (values.length === 0 || values.every((value) => value === 0)) {
     return (
       <div className="grid h-56 place-items-center rounded-lg border border-app-border bg-white/[0.03] px-4 text-center text-sm text-slate-400">
@@ -41,6 +46,8 @@ export function SimpleLineChart({
   }
 
   const maxValue = Math.max(...values);
+  // The page-level code provides semantic data; this component only translates
+  // it into simple SVG coordinates.
   const chartPoints = points.map((point, index) => {
     const x = 20 + index * (600 / Math.max(points.length - 1, 1));
     const normalizedValue = point.value ?? 0;

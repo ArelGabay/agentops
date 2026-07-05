@@ -29,6 +29,9 @@ import { RefreshButton } from "../components/ui/RefreshButton";
 import { StatList } from "../components/ui/StatList";
 import { useTraces } from "../hooks";
 
+// TracesPage turns the latest trace records into an operational table with
+// summary metrics, search, filters, and pagination.
+
 const metricCardTemplates = [
   {
     title: "Total Traces",
@@ -145,6 +148,8 @@ export function TracesPage() {
     0,
   );
 
+  // These metric cards summarize just the currently loaded trace window rather
+  // than pretending to represent all historical trace data.
   const tracesMetricCards = metricCardTemplates.map((metric) => {
     if (metric.title === "Total Traces") {
       return {
@@ -225,6 +230,8 @@ export function TracesPage() {
 
   const traceAgentCounts = new Map<string, number>();
 
+  // Agent counts are derived from the loaded traces so the side summary stays
+  // consistent with the visible table data.
   for (const trace of traces) {
     traceAgentCounts.set(
       trace.agent_id,
@@ -289,6 +296,8 @@ export function TracesPage() {
 
   const normalizedSearchQuery = searchQuery.trim().toLowerCase();
 
+  // Filtering happens after the page shapes each row so the visible table,
+  // metrics, and empty states all use one consistent row model.
   const filteredTraceRows = traceTableRows.filter((trace) => {
     const matchesSearch =
       normalizedSearchQuery.length === 0 ||

@@ -1,3 +1,5 @@
+# This package re-exports the API schemas used across routes and controllers.
+
 from app.schemas.agent_schema import AgentSummaryResponse
 from app.schemas.evaluation_schema import (
     EvaluationCreate,

@@ -1,3 +1,6 @@
+// DistributionBars renders a lightweight bar distribution preview from
+// already-computed display values.
+
 type DistributionItem = {
   label: string
   value: string

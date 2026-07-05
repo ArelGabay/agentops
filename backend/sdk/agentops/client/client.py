@@ -4,6 +4,9 @@ import requests
 
 from agentops.errors import AgentOpsAPIError, AgentOpsRequestError
 
+# This client is the SDK's thin HTTP layer.
+# It only sends telemetry to the backend; it does not run agent logic.
+
 
 class AgentOpsClient:
     def __init__(self, base_url: str = "http://127.0.0.1:8000") -> None:
@@ -19,6 +22,8 @@ class AgentOpsClient:
         return self._post("/evaluations", payload)
 
     def _post(self, path: str, payload: dict[str, Any]) -> dict[str, Any]:
+        # Network failures are turned into an SDK-specific error so app code
+        # gets a clearer message than a raw requests exception.
         try:
             response = requests.post(
                 f"{self.base_url}{path}",
@@ -33,6 +38,8 @@ class AgentOpsClient:
             ) from error
 
         if not response.ok:
+            # Backend responses may contain a helpful "detail" field, so the
+            # client extracts it before raising an SDK API error.
             detail = self._extract_error_detail(response)
             raise AgentOpsAPIError(
                 status_code=response.status_code,
@@ -43,6 +50,8 @@ class AgentOpsClient:
         return response.json()
 
     def _extract_error_detail(self, response: requests.Response) -> str:
+        # FastAPI errors usually return JSON, but this fallback keeps the SDK
+        # readable even if the backend responds with plain text.
         try:
             payload = response.json()
         except ValueError:

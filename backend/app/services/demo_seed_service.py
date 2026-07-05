@@ -15,6 +15,9 @@ from app.repositories import (
 
 from app.services.errors import DemoSeedResetRequiredError
 
+# This service owns the demo data rules used by the local seed script.
+# It decides when to refuse, preview, reset, or create demo rows.
+
 
 DEMO_AGENT_IDS = [
     "agent-demo-1",
@@ -50,6 +53,8 @@ def seed_demo_data(
 ) -> DemoSeedSummary:
     now = base_time or datetime.now(UTC)
 
+    # The service checks for known demo rows first so rerunning the command
+    # does not silently overwrite local data.
     existing = get_demo_data_counts(db, DEMO_AGENT_IDS)
     found_existing_data = any(
         [
@@ -70,6 +75,8 @@ def seed_demo_data(
     spans = _build_spans(now)
     evaluations = _build_evaluations(now)
 
+    # trace_limit trims the dataset consistently so traces, spans, and
+    # evaluations always stay in sync for smaller demo runs.
     if trace_limit is not None:
         traces = traces[:trace_limit]
         trace_ids = {trace.id for trace in traces}
@@ -80,6 +87,7 @@ def seed_demo_data(
             if evaluation.trace_id in trace_ids
         ]
 
+    # Dry run returns the exact planned counts without touching the database.
     if dry_run:
         return DemoSeedSummary(
             agents=len(agents),
@@ -95,6 +103,7 @@ def seed_demo_data(
             dry_run=True,
         )
 
+    # Reset only removes the known demo data boundary, not unrelated rows.
     if found_existing_data and reset:
         delete_demo_data(db, DEMO_AGENT_IDS)
 
@@ -129,6 +138,8 @@ def _build_agents() -> list[Agent]:
 
 
 def _build_traces(now: datetime) -> list[Trace]:
+    # A fixed ordered spec list keeps the demo dataset recognizable across
+    # screenshots, tests, and repeated local setups.
     trace_specs = [
         ("trace-demo-support-001", "agent-support", "success", 18, 842, 1180, Decimal("0.03")),
         ("trace-demo-support-002", "agent-support", "success", 16, 1260, 1565, Decimal("0.05")),
@@ -175,6 +186,8 @@ def _build_traces(now: datetime) -> list[Trace]:
 def _build_spans(now: datetime) -> list[Span]:
     spans: list[Span] = []
 
+    # Span timestamps are anchored to each demo trace window so the trace detail
+    # page shows a believable execution timeline.
     for index, trace_id in enumerate(
         [
             "trace-demo-support-001",
@@ -241,6 +254,8 @@ def _build_spans(now: datetime) -> list[Span]:
 
 
 def _build_evaluations(now: datetime) -> list[Evaluation]:
+    # Evaluations are generated from a small fixed spec so the demo dashboard
+    # and evaluations page always show stable quality examples.
     evaluation_specs = [
         ("trace-demo-support-001", "Answer Quality", Decimal("94.50"), "pass", Decimal("3.00")),
         ("trace-demo-support-002", "Answer Quality", Decimal("91.00"), "pass", Decimal("4.50")),

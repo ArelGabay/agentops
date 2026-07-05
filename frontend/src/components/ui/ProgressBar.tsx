@@ -1,3 +1,6 @@
+// ProgressBar renders a small single-value progress indicator from a
+// precomputed percentage.
+
 type ProgressBarProps = {
   value: number
   tone?: 'violet' | 'red' | 'amber' | 'blue'

@@ -14,6 +14,9 @@ import { NoticeCard } from "../components/ui/NoticeCard";
 import { StatusBadge } from "../components/ui/StatusBadge";
 import { useSettingsSummary } from "../hooks";
 
+// IntegrationsPage is a read-only product surface built from the settings
+// summary endpoint rather than a separate integrations backend.
+
 function capabilityStatusToBadgeStatus(
   status: "available" | "unavailable" | "optional",
 ) {
@@ -43,6 +46,8 @@ function formatCapabilityStatus(
 }
 
 function formatCapabilityDescription(name: string, fallback: string) {
+  // Some backend capability descriptions are API-focused, so the page rewrites
+  // them into more product-facing language for the UI.
   const descriptions: Record<string, string> = {
     "Trace ingestion": "Capture and store trace activity from agent runs.",
     "Span ingestion": "Track step-by-step execution inside each trace.",

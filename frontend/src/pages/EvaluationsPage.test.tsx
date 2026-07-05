@@ -4,6 +4,9 @@ import { fireEvent, screen } from "@testing-library/react";
 import { EvaluationsPage } from "./EvaluationsPage";
 import { renderWithProviders } from "../tests/render";
 
+// These tests cover the main evaluation-page states, honest empty analytics
+// placeholders, filtering, and successful row rendering.
+
 const mockUseEvaluations = vi.fn();
 
 vi.mock("../hooks", () => ({

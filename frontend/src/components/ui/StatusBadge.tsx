@@ -1,3 +1,6 @@
+// StatusBadge turns normalized status values into one shared visual language
+// across tables, cards, and detail views.
+
 type StatusVariant = 'success' | 'error' | 'timeout' | 'in-progress' | 'canceled'
 
 type StatusBadgeProps = {

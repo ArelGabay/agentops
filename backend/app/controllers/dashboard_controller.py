@@ -5,6 +5,9 @@ from sqlalchemy.orm import Session
 from app.schemas import DashboardSummaryResponse
 from app.services import get_dashboard_summary
 
+# This controller forwards dashboard requests into the service layer
+# and keeps the HTTP-facing response typed.
+
 
 def get_dashboard_summary_controller(
     db: Session,

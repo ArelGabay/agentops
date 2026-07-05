@@ -7,6 +7,9 @@ from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.database import Base
 
+# This model defines how a trace is stored in the database.
+# A trace is the main record for one tracked agent run.
+
 if TYPE_CHECKING:
     from app.models.agent import Agent
 

@@ -2,6 +2,7 @@ from typing import Literal
 
 from pydantic import BaseModel
 
+# This file defines the settings data shapes used by the API.
 
 class SettingsAppResponse(BaseModel):
     name: str

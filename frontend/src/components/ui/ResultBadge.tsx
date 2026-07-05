@@ -1,3 +1,6 @@
+// ResultBadge normalizes pass/partial/fail labels into one consistent
+// visual treatment across evaluation surfaces.
+
 type ResultVariant = 'pass' | 'partial' | 'fail'
 
 type ResultBadgeProps = {

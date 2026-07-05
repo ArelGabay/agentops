@@ -16,6 +16,9 @@ from app.schemas import (
     TraceListResponse,
 )
 
+# This service builds the aggregated dashboard response from trace data
+# inside the selected time window.
+
 
 DASHBOARD_RANGE_DAYS = {
     "7d": 7,
@@ -28,6 +31,8 @@ def get_dashboard_summary(
     db: Session,
     range_preset: Literal["7d", "30d", "90d"] = "7d",
 ) -> DashboardSummaryResponse:
+    # The preset is translated here so the rest of the dashboard logic works
+    # with one concrete "since" timestamp.
     days = DASHBOARD_RANGE_DAYS[range_preset]
     since = datetime.now(UTC) - timedelta(days=days)
 
@@ -56,6 +61,8 @@ def get_dashboard_summary(
         for trace in traces
     )
 
+    # These counters let the service build status cards and top-agent rankings
+    # from the same trace set without extra repository calls.
     status_counter = Counter(trace.status for trace in traces)
     agent_counter = Counter(trace.agent_id for trace in traces)
 
@@ -89,6 +96,8 @@ def build_time_series(
     traces: list[Trace],
     days: int,
 ) -> list[DashboardTimeSeriesPointResponse]:
+    # The chart needs one point per day in the selected range, even when
+    # no traces exist on some days.
     today = datetime.now(UTC).date()
     days_list = [today - timedelta(days=offset) for offset in reversed(range(days))]
 

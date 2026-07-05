@@ -11,8 +11,13 @@ from app.schemas import (
     EvaluationResponse,
 )
 
+# This route module exposes evaluation list and create endpoints while
+# delegating request handling to controllers.
+
 router = APIRouter(prefix="/evaluations", tags=["Evaluations"])
 
+# Shared query validation lives at the route layer because it is part of the
+# public HTTP contract, not service-layer business logic.
 LimitQuery = Annotated[int, Query(ge=1, le=100)]
 
 

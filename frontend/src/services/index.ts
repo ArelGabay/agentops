@@ -1,3 +1,5 @@
+// This file re-exports the frontend API functions from one shared surface.
+
 export {
   getAgentsSummary,
   getDashboardSummary,

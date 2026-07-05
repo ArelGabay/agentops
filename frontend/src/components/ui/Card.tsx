@@ -1,5 +1,7 @@
 import type { HTMLAttributes, ReactNode } from 'react'
 
+// Card is the basic surface wrapper used to frame panels and content groups.
+
 type CardProps = HTMLAttributes<HTMLElement> & {
   children: ReactNode
 }
