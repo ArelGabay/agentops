@@ -587,7 +587,24 @@ V2 is complete because the app feels finished in its current scope, the SDK and 
 
 V2 is complete.
 
-The next roadmap update will happen after we decide together what belongs in V3.
+## V3 Goal
+
+V3 focuses on making AgentOps much easier to adopt in real apps. The main goal is to reduce SDK boilerplate, automatically capture richer provider telemetry such as raw status, tokens, and cost, and turn that richer telemetry into a stronger debugging and observability product surface.
+
+## V3 Milestones
+
+- [ ] **Decorator-based trace tracking**
+- [ ] **Provider auto-capture for status, tokens, and cost**
+- [ ] **Low-code span helpers**
+- [ ] **Provider wrappers for OpenAI, Anthropic, and Gemini**
+- [ ] **Tool-call capture as a first-class surface**
+- [ ] **Trace details upgrade**
+- [ ] **Analytics upgrade**
+- [ ] **SDK delivery hardening**
+- [ ] **More framework integrations**
+- [ ] **V3 release hardening and sign-off**
+
+V3 stays portfolio-first and locally easy to review. Authentication, billing, and hosted SaaS boundaries remain later work.
 
 ## Project Philosophy
 
