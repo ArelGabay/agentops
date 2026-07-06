@@ -113,9 +113,17 @@ These screenshots are captured from the current running app with backend-backed 
 | --- | --- |
 | ![AgentOps dashboard showing trace metrics, charts, status counts, and top agents](docs/screenshots/dashboard.png) | ![AgentOps traces table showing real trace rows, filters, status, latency, and costs](docs/screenshots/traces.png) |
 
-| Trace Details | Evaluations |
+| Agents | Trace Details |
 | --- | --- |
-| ![AgentOps trace details page showing a real trace, timeline area, spans, evaluations, and honest empty states](docs/screenshots/trace-details.png) | ![AgentOps evaluations page showing real evaluation metrics and honest unsupported analytics empty states](docs/screenshots/evaluations.png) |
+| ![AgentOps agents page showing backend-backed agent summaries, success rates, latency, and activity](docs/screenshots/agents.png) | ![AgentOps trace details page showing a real trace, spans, provider metadata, raw status, evaluations, and attributes](docs/screenshots/trace-details.png) |
+
+| Tools | Evaluations |
+| --- | --- |
+| ![AgentOps tools page showing the current read-only tool observability scope](docs/screenshots/tools.png) | ![AgentOps evaluations page showing real evaluation metrics and honest unsupported analytics empty states](docs/screenshots/evaluations.png) |
+
+| Integrations | Settings |
+| --- | --- |
+| ![AgentOps integrations page showing backend-backed capability state and honest unavailable setup areas](docs/screenshots/integrations.png) | ![AgentOps settings page showing persisted workspace preferences and product configuration](docs/screenshots/settings.png) |
 
 ## MVP Scope
 
@@ -273,6 +281,25 @@ alembic upgrade head
 uvicorn app.main:app --reload
 ```
 
+For normal local review, the default `.env.example` values are enough.
+
+For optional live-provider checks, edit `backend/.env` and replace the provider placeholders you want to test:
+
+```txt
+AGENTOPS_BASE_URL=http://127.0.0.1:8000
+
+OPENAI_API_KEY=replace-with-your-openai-key
+OPENAI_MODEL=gpt-4.1-mini
+
+ANTHROPIC_API_KEY=replace-with-your-anthropic-key
+ANTHROPIC_MODEL=claude-sonnet-5
+
+GEMINI_API_KEY=replace-with-your-gemini-key
+GEMINI_MODEL=gemini-2.5-flash
+```
+
+You can change the model names if your account uses different available models.
+
 The local backend API runs at:
 
 ```txt
@@ -294,7 +321,9 @@ Expected response:
 Useful read endpoints:
 
 ```txt
-GET /dashboard/summary
+GET /dashboard/summary?range=7d
+GET /dashboard/summary?range=30d
+GET /dashboard/summary?range=90d
 GET /agents/summary
 GET /settings/summary
 GET /traces?limit=100

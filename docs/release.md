@@ -340,7 +340,7 @@ Backend checks:
 cd backend
 source .venv/bin/activate
 python -m compileall app sdk tests
-pytest
+pytest -m "not live_provider"
 ```
 
 Frontend checks:
@@ -355,10 +355,27 @@ npm run test
 Expected backend test result shape:
 
 ```txt
-51 passed, live-provider tests skipped unless provider keys are configured
+51 passed, 6 live-provider tests deselected
 ```
 
 Optional live-provider verification:
+
+First edit `backend/.env` and replace the provider values you want to test:
+
+```txt
+AGENTOPS_BASE_URL=http://127.0.0.1:8000
+
+OPENAI_API_KEY=replace-with-your-openai-key
+OPENAI_MODEL=gpt-4.1-mini
+
+ANTHROPIC_API_KEY=replace-with-your-anthropic-key
+ANTHROPIC_MODEL=claude-sonnet-5
+
+GEMINI_API_KEY=replace-with-your-gemini-key
+GEMINI_MODEL=gemini-2.5-flash
+```
+
+You can change the model names if your provider account uses different available models.
 
 ```bash
 cd backend
@@ -380,7 +397,10 @@ Important endpoints:
 
 ```txt
 GET  /health
-GET  /dashboard/summary
+GET  /dashboard/summary?range=7d
+GET  /dashboard/summary?range=30d
+GET  /dashboard/summary?range=90d
+GET  /agents/summary
 GET  /traces
 GET  /traces/{trace_id}
 POST /traces
@@ -389,6 +409,7 @@ POST /spans
 GET  /evaluations
 POST /evaluations
 GET  /settings/summary
+PUT  /settings/preferences
 ```
 
 ---

@@ -36,7 +36,7 @@ jobs:
         run: python -m compileall app sdk tests
 
       - name: Run backend tests
-        run: pytest
+        run: pytest -m "not live_provider"
 
   frontend:
     name: Frontend
@@ -63,3 +63,6 @@ jobs:
 
       - name: Lint frontend
         run: npm run lint
+
+      - name: Test frontend
+        run: npm run test
