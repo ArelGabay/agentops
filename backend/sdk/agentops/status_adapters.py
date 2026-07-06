@@ -37,6 +37,7 @@ STATUS_MAPPING: dict[str, dict[str, str]] = {
         "running": "in-progress",
         "queued": "in-progress",
         "pending": "in-progress",
+        "stop": "success",
         "cancelled": "canceled",
     },
 }

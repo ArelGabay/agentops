@@ -29,9 +29,21 @@ class TraceTracker:
         self.response: dict[str, Any] | None = None
 
     def __enter__(self) -> Self:
-        # The start time is captured on entry so latency reflects only the
-        # user code wrapped by the context manager.
+        # The trace is created as soon as the block starts so nested spans
+        # can attach to a real trace id while work is still running.
         self.started_at = utc_now()
+
+        initial_status = "in-progress"
+        initial_raw_status = self.raw_status if self.provider and self.raw_status else None
+
+        self.response = self.client.create_trace(
+            agent_id=self.agent_id,
+            provider=self.provider,
+            status=initial_status,
+            raw_status=initial_raw_status,
+            input_text=self.input_text,
+            started_at=to_iso(self.started_at),
+        )
         return self
 
     def __exit__(
@@ -56,15 +68,18 @@ class TraceTracker:
             status = "success"
             raw_status = None
 
-        # The tracker reports one final trace payload when the context ends.
-        self.response = self.client.create_trace(
-            agent_id=self.agent_id,
+        trace_id = self.id
+        if trace_id is None:
+            raise RuntimeError("Trace id is missing before trace finalization.")
+
+        # The tracker now finishes the trace by updating the row that was
+        # created on entry instead of creating a second trace record.
+        self.response = self.client.update_trace(
+            trace_id,
             status=status,
             raw_status=raw_status,
-            input_text=self.input_text,
             output_text=self.output_text,
             latency_ms=latency_ms(self.started_at, self.ended_at),
-            started_at=to_iso(self.started_at),
             ended_at=to_iso(self.ended_at),
         )
 

@@ -49,6 +49,7 @@ def test_create_trace_returns_201_when_agent_exists(
         "/traces",
         json={
             "agent_id": "agent-test",
+            "provider": "openai",
             "status": "success",
             "started_at": STARTED_AT,
             "latency_ms": 1200,
@@ -60,6 +61,7 @@ def test_create_trace_returns_201_when_agent_exists(
     assert response.status_code == 201
     data = response.json()
     assert data["agent_id"] == "agent-test"
+    assert data["provider"] == "openai"
     assert data["status"] == "success"
     assert data["latency_ms"] == 1200
     assert data["total_tokens"] == 500
@@ -116,6 +118,56 @@ def test_create_trace_maps_pending_to_in_progress(
     assert created_trace.raw_status == "pending"
 
 
+def test_update_trace_finalizes_existing_trace(
+    client: TestClient,
+    db_session: Session,
+) -> None:
+    seed_agent(db_session)
+
+    create_response = client.post(
+        "/traces",
+        json={
+            "agent_id": "agent-test",
+            "status": "in-progress",
+            "started_at": STARTED_AT,
+        },
+    )
+
+    assert create_response.status_code == 201
+    created_trace = create_response.json()
+
+    update_response = client.patch(
+        f"/traces/{created_trace['id']}",
+        json={
+            "provider": "openai",
+            "status": "success",
+            "raw_status": "completed",
+            "output_text": "Final answer",
+            "latency_ms": 420,
+            "ended_at": STARTED_AT,
+        },
+    )
+
+    assert update_response.status_code == 200
+    updated_trace = update_response.json()
+    assert updated_trace["id"] == created_trace["id"]
+    assert updated_trace["provider"] == "openai"
+    assert updated_trace["status"] == "success"
+    assert updated_trace["raw_status"] == "completed"
+    assert updated_trace["output_text"] == "Final answer"
+    assert updated_trace["latency_ms"] == 420
+    assert datetime.fromisoformat(updated_trace["ended_at"]) == STARTED_AT_DATETIME.replace(
+    tzinfo=None,
+    )
+
+    stored_trace = db_session.query(Trace).filter(Trace.id == created_trace["id"]).one()
+    assert stored_trace.provider == "openai"
+    assert stored_trace.status == "success"
+    assert stored_trace.raw_status == "completed"
+    assert stored_trace.output_text == "Final answer"
+    assert stored_trace.latency_ms == 420
+
+
 def test_create_trace_returns_422_for_unknown_status(
     client: TestClient,
     db_session: Session,
@@ -162,6 +214,7 @@ def test_create_span_returns_201_when_trace_exists(
             "trace_id": "trace-test",
             "name": "Test Span",
             "span_type": "chain",
+            "provider": "openai",
             "status": "success",
             "started_at": STARTED_AT,
             "latency_ms": 250,
@@ -173,6 +226,7 @@ def test_create_span_returns_201_when_trace_exists(
     assert data["trace_id"] == "trace-test"
     assert data["name"] == "Test Span"
     assert data["span_type"] == "chain"
+    assert data["provider"] == "openai"
     assert data["status"] == "success"
     assert data["latency_ms"] == 250
 

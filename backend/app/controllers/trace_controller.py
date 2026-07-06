@@ -3,6 +3,7 @@ from sqlalchemy.orm import Session
 
 from app.schemas import (
     TraceCreate,
+    TraceUpdate,
     TraceDetailResponse,
     TraceListResponse,
     TraceResponse,
@@ -12,6 +13,7 @@ from app.services import (
     get_recent_traces,
     get_trace_detail,
     ingest_trace,
+    finalize_trace,
 )
 
 # This controller handles trace request/response flow and converts
@@ -24,6 +26,22 @@ def create_trace_controller(db: Session, trace_data: TraceCreate) -> TraceRespon
     except ResourceNotFoundError as error:
         # Services stay HTTP-agnostic, so the controller decides how a missing
         # dependency becomes a concrete API response.
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=error.detail,
+        ) from error
+
+    return TraceResponse.model_validate(trace)
+
+
+def update_trace_controller(
+    db: Session,
+    trace_id: str,
+    trace_data: TraceUpdate,
+) -> TraceResponse:
+    try:
+        trace = finalize_trace(db, trace_id, trace_data)
+    except ResourceNotFoundError as error:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
             detail=error.detail,

@@ -10,6 +10,7 @@ from app.schemas.health_schema import HealthResponse
 from app.schemas.span_schema import SpanCreate, SpanResponse, SpanReadResponse
 from app.schemas.trace_schema import (
     TraceCreate,
+    TraceUpdate,
     TraceDetailResponse,
     TraceListResponse,
     TraceResponse,
@@ -41,6 +42,7 @@ __all__ = [
     "SpanResponse",
     "SpanReadResponse",
     "TraceCreate",
+    "TraceUpdate",
     "TraceDetailResponse",
     "TraceListResponse",
     "TraceResponse",

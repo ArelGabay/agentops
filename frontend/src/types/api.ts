@@ -4,6 +4,7 @@
 export type TraceListItem = {
   id: string;
   agent_id: string;
+  provider: string | null;
   status: string;
   raw_status: string | null;
   started_at: string;
@@ -21,6 +22,7 @@ export type SpanRead = {
   trace_id: string;
   name: string;
   span_type: string;
+  provider: string | null;
   status: string;
   raw_status: string | null;
   started_at: string;

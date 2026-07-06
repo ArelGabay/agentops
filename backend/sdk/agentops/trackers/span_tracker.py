@@ -63,6 +63,7 @@ class SpanTracker:
             trace_id=self.trace_id,
             name=self.name,
             span_type=self.span_type,
+            provider=self.provider,
             status=status,
             raw_status=raw_status,
             input_text=self.input_text,

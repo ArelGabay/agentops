@@ -1,6 +1,10 @@
 import pytest
 
-from agentops import AgentOpsStatusAdapterError, adapt_provider_status
+from agentops import (
+    AgentOpsStatusAdapterError,
+    adapt_provider_status,
+    extract_provider_status,
+)
 from agentops.trackers import SpanTracker, TraceTracker
 
 
@@ -12,6 +16,11 @@ class RecordingClient:
     def create_trace(self, **payload: object) -> dict[str, object]:
         self.traces.append(payload)
         return {"id": "trace-test"}
+
+    def update_trace(self, trace_id: str, **payload: object) -> dict[str, object]:
+        updated_payload = {"id": trace_id, **payload}
+        self.traces.append(updated_payload)
+        return updated_payload
 
     def create_span(self, **payload: object) -> dict[str, object]:
         self.spans.append(payload)
@@ -73,6 +82,10 @@ def test_adapt_gemini_statuses() -> None:
         "status": "success",
         "raw_status": "completed",
     }
+    assert adapt_provider_status("gemini", "stop") == {
+        "status": "success",
+        "raw_status": "stop",
+    }
     assert adapt_provider_status("gemini", "failed") == {
         "status": "error",
         "raw_status": "failed",
@@ -128,8 +141,11 @@ def test_trace_tracker_prioritizes_runtime_error_over_provider_mapping() -> None
     tracker.__enter__()
     tracker.__exit__(RuntimeError, RuntimeError("boom"), None)
 
-    assert client.traces[0]["status"] == "error"
+    assert client.traces[0]["status"] == "in-progress"
+    assert client.traces[0]["provider"] == "openai"
     assert client.traces[0]["raw_status"] == "completed"
+    assert client.traces[1]["status"] == "error"
+    assert client.traces[1]["raw_status"] == "completed"
 
 
 def test_span_tracker_prioritizes_runtime_error_over_provider_mapping() -> None:
@@ -148,3 +164,73 @@ def test_span_tracker_prioritizes_runtime_error_over_provider_mapping() -> None:
 
     assert client.spans[0]["status"] == "error"
     assert client.spans[0]["raw_status"] == "completed"
+
+
+def test_trace_tracker_creates_trace_on_enter_and_updates_on_exit() -> None:
+    client = RecordingClient()
+
+    with TraceTracker(
+        client,
+        agent_id="agent-test",
+        provider="openai",
+        raw_status="completed",
+    ) as trace:
+        assert trace.id == "trace-test"
+
+    assert len(client.traces) == 2
+    assert client.traces[0]["status"] == "in-progress"
+    assert client.traces[0]["provider"] == "openai"
+    assert client.traces[0]["raw_status"] == "completed"
+    assert client.traces[1]["status"] == "success"
+    assert client.traces[1]["raw_status"] == "completed"
+
+
+def test_span_tracker_can_use_trace_id_while_trace_is_open() -> None:
+    client = RecordingClient()
+
+    with TraceTracker(
+        client,
+        agent_id="agent-test",
+        provider="openai",
+        raw_status="completed",
+    ) as trace:
+        with SpanTracker(
+            client,
+            trace_id=trace.id or "",
+            name="llm-call",
+            span_type="llm",
+            provider="openai",
+            raw_status="completed",
+        ):
+            pass
+
+    assert len(client.spans) == 1
+    assert client.spans[0]["trace_id"] == "trace-test"
+    assert client.spans[0]["provider"] == "openai"
+    assert client.spans[0]["status"] == "success"
+    assert client.spans[0]["raw_status"] == "completed"
+
+
+def test_extract_provider_status_routes_openai() -> None:
+    assert extract_provider_status("openai", {"raw_status": "completed"}) == {
+        "raw_status": "completed",
+    }
+
+
+def test_extract_provider_status_routes_anthropic() -> None:
+    assert extract_provider_status("anthropic", {"raw_status": "end_turn"}) == {
+        "raw_status": "end_turn",
+    }
+
+
+def test_extract_provider_status_routes_gemini() -> None:
+    assert extract_provider_status("gemini", {"raw_status": "queued"}) == {
+        "raw_status": "queued",
+    }
+
+
+def test_extract_provider_status_raises_for_unknown_provider() -> None:
+    with pytest.raises(ValueError) as error:
+        extract_provider_status("mistral", {"raw_status": "completed"})
+
+    assert "Unsupported provider" in str(error.value)

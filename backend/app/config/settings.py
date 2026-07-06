@@ -12,6 +12,9 @@ class Settings(BaseSettings):
     model_config = SettingsConfigDict(
         env_file=".env",
         env_file_encoding="utf-8",
+        # The backend reads a shared local .env file, so provider smoke-test
+        # variables must be ignored here instead of failing app startup.
+        extra="ignore",
     )
 
 

@@ -210,6 +210,7 @@ export function TraceDetailsPage() {
   const traceAttributeItems = [
     { label: "Trace ID", value: trace.id },
     { label: "Agent ID", value: trace.agent_id },
+    ...(trace.provider ? [{ label: "Provider", value: trace.provider }] : []),
     { label: "Status", value: trace.status },
     ...(trace.raw_status
       ? [{ label: "Raw Status", value: trace.raw_status }]
@@ -230,6 +231,9 @@ export function TraceDetailsPage() {
         { label: "Trace ID", value: selectedSpan.trace_id },
         { label: "Name", value: selectedSpan.name },
         { label: "Type", value: selectedSpan.span_type },
+        ...(selectedSpan.provider
+          ? [{ label: "Provider", value: selectedSpan.provider }]
+          : []),
         { label: "Status", value: selectedSpan.status },
         ...(selectedSpan.raw_status
           ? [{ label: "Raw Status", value: selectedSpan.raw_status }]

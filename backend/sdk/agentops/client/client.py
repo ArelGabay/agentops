@@ -15,6 +15,9 @@ class AgentOpsClient:
     def create_trace(self, **payload: Any) -> dict[str, Any]:
         return self._post("/traces", payload)
 
+    def update_trace(self, trace_id: str, **payload: Any) -> dict[str, Any]:
+        return self._patch(f"/traces/{trace_id}", payload)
+
     def create_span(self, **payload: Any) -> dict[str, Any]:
         return self._post("/spans", payload)
 
@@ -40,6 +43,32 @@ class AgentOpsClient:
         if not response.ok:
             # Backend responses may contain a helpful "detail" field, so the
             # client extracts it before raising an SDK API error.
+            detail = self._extract_error_detail(response)
+            raise AgentOpsAPIError(
+                status_code=response.status_code,
+                path=path,
+                detail=detail,
+            )
+
+        return response.json()
+
+    def _patch(self, path: str, payload: dict[str, Any]) -> dict[str, Any]:
+        # Trace finalization now uses PATCH, so the SDK keeps a small matching
+        # helper instead of folding every request shape into one generic method.
+        try:
+            response = requests.patch(
+                f"{self.base_url}{path}",
+                json=payload,
+                timeout=10,
+            )
+        except requests.RequestException as error:
+            raise AgentOpsRequestError(
+                f"Unable to reach AgentOps at {self.base_url}{path}. "
+                "Check that the backend is running and the base_url is correct. "
+                f"Original error: {error}"
+            ) from error
+
+        if not response.ok:
             detail = self._extract_error_detail(response)
             raise AgentOpsAPIError(
                 status_code=response.status_code,
