@@ -17,7 +17,7 @@ The SDK observes and reports telemetry. It does not run agents, orchestrate work
 ## Basic Usage
 
 ```python
-from agentops import AgentOpsClient, TraceTracker
+from agentops import AgentOpsClient, SpanTracker, TraceTracker
 
 client = AgentOpsClient(base_url="http://127.0.0.1:8000")
 
@@ -26,6 +26,19 @@ with TraceTracker(
     agent_id="agent-demo-1",
     input_text="Where is my order?",
 ) as trace:
+    trace_id = trace.id
+    if trace_id is None:
+        raise RuntimeError("Trace id was not created.")
+
+    with SpanTracker(
+        client=client,
+        trace_id=trace_id,
+        name="Generate Answer",
+        span_type="llm",
+        input_text="Where is my order?",
+    ) as span:
+        span.set_output("Your order is out for delivery.")
+
     trace.set_output("Your order is out for delivery.")
 
 print(trace.id)
@@ -35,6 +48,7 @@ In this example:
 
 - `AgentOpsClient` sends data to the backend API
 - `TraceTracker` creates the trace when the block opens and finalizes it when the block closes
+- `SpanTracker` records a smaller step inside the running trace
 - the agent application still owns the actual model call or workflow logic
 
 Because the trace now exists immediately, nested `SpanTracker` blocks can attach to the live trace id while the agent is still running.

@@ -29,6 +29,22 @@ def test_seed_demo_data_creates_demo_rows_on_first_run(
     assert db_session.query(Span).count() == 28
     assert db_session.query(Evaluation).count() == 7
 
+    trace = (
+        db_session.query(Trace)
+        .filter(Trace.id == "trace-demo-research-001")
+        .one()
+    )
+    llm_span = (
+        db_session.query(Span)
+        .filter(Span.id == "trace-demo-research-001-span-llm")
+        .one()
+    )
+
+    assert trace.provider == "anthropic"
+    assert trace.raw_status == "end_turn"
+    assert llm_span.provider == "anthropic"
+    assert llm_span.raw_status == "end_turn"
+
 
 def test_seed_demo_data_requires_reset_when_demo_rows_exist(
     db_session: Session,

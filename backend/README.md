@@ -236,7 +236,7 @@ It currently supports:
 - `AgentOpsClient` for `POST /traces`, `POST /spans`, and `POST /evaluations`
 - `SpanTracker` and `TraceTracker` timing helpers
 - an optional LangChain callback integration
-- a local demo script that creates one trace, two spans, and one evaluation
+- a local demo script that creates one trace, three spans, and one evaluation
 
 Install the SDK in editable mode from the `backend/` directory:
 
@@ -255,6 +255,7 @@ Expected output:
 
 ```txt
 Created trace: <trace-id>
+Created span: <span-id>
 Created span: <span-id>
 Created span: <span-id>
 Created evaluation: <evaluation-id>

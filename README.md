@@ -58,6 +58,17 @@ The guide includes:
 - optional live-provider verification
 - expected results for the local review flow
 
+## V2 Snapshot
+
+After the V2 release tag is published, reviewers can fetch the exact V2 snapshot instead of using the latest `main` branch:
+
+```bash
+git fetch --tags
+git checkout v2.0.0
+```
+
+Until the `v2.0.0` tag is created, `main` contains the current completed V2 code.
+
 ## Product Vision
 
 AgentOps provides a dashboard for AI agent observability, including:
@@ -421,12 +432,13 @@ source .venv/bin/activate
 python sdk/demo.py
 ```
 
-The demo simulates a customer-support agent workflow with an order lookup step, answer generation step, and rule-based evaluation.
+The demo simulates the V2 SDK flow: one trace opens, three spans run inside it, the trace finalizes, and one rule-based evaluation is stored.
 
 Expected output:
 
 ```txt
 Created trace: <trace-id>
+Created span: <span-id>
 Created span: <span-id>
 Created span: <span-id>
 Created evaluation: <evaluation-id>

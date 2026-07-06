@@ -1,10 +1,12 @@
+import time
+
 from agentops import (
     AgentOpsAPIError,
     AgentOpsClient,
     AgentOpsRequestError,
     SpanTracker,
+    TraceTracker,
 )
-from agentops.utils import latency_ms, to_iso, utc_now
 
 
 def retrieve_order(question: str) -> str:
@@ -37,54 +39,66 @@ def main() -> None:
 
     try:
         question = "Where is my order?"
-        trace_started_at = utc_now()
 
-        order_context = retrieve_order(question)
-        answer = generate_answer(question, order_context)
-
-        trace_ended_at = utc_now()
-        trace = client.create_trace(
+        with TraceTracker(
+            client=client,
             agent_id="agent-demo-1",
-            status="success",
-            raw_status="completed",
             input_text=question,
-            output_text=answer,
-            latency_ms=latency_ms(trace_started_at, trace_ended_at),
-            total_tokens=2341,
-            total_cost=0.081,
-            started_at=to_iso(trace_started_at),
-            ended_at=to_iso(trace_ended_at),
-        )
-
-        print(f"Created trace: {trace['id']}")
-
-        with SpanTracker(
-            client,
-            trace_id=trace["id"],
-            name="Retrieve Order",
-            span_type="tool",
-            input_text=question,
-        ) as span:
-            span.set_output(order_context)
-
-        print(f"Created span: {span.id}")
-
-        with SpanTracker(
-            client,
-            trace_id=trace["id"],
-            name="Generate Answer",
-            span_type="llm",
-            input_text=order_context,
             provider="openai",
             raw_status="completed",
-        ) as span:
-            span.set_output(answer)
+        ) as trace:
+            trace_id = trace.id
+            if trace_id is None:
+                raise RuntimeError("Trace id was not created.")
 
-        print(f"Created span: {span.id}")
+            print(f"Created trace: {trace_id}")
 
-        evaluation = evaluate_answer(answer)
+            with SpanTracker(
+                client,
+                trace_id=trace_id,
+                name="Retrieve Order",
+                span_type="tool",
+                input_text=question,
+            ) as span:
+                time.sleep(0.01)
+                order_context = retrieve_order(question)
+                span.set_output(order_context)
+
+            print(f"Created span: {span.id}")
+
+            with SpanTracker(
+                client,
+                trace_id=trace_id,
+                name="Generate Answer",
+                span_type="llm",
+                input_text=order_context,
+                provider="openai",
+                raw_status="completed",
+            ) as span:
+                time.sleep(0.01)
+                answer = generate_answer(question, order_context)
+                span.set_output(answer)
+
+            print(f"Created span: {span.id}")
+
+            with SpanTracker(
+                client,
+                trace_id=trace_id,
+                name="Format Final Answer",
+                span_type="workflow",
+                input_text=answer,
+            ) as span:
+                time.sleep(0.01)
+                final_answer = answer.strip()
+                span.set_output(final_answer)
+
+            print(f"Created span: {span.id}")
+
+            trace.set_output(final_answer)
+
+        evaluation = evaluate_answer(final_answer)
         created_evaluation = client.create_evaluation(
-            trace_id=trace["id"],
+            trace_id=trace_id,
             evaluator_name="Demo Rule Evaluator",
             **evaluation,
         )

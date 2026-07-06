@@ -26,6 +26,19 @@ If you want the high-level product story and engineering decisions before runnin
 
 ---
 
+## V2 Snapshot
+
+After the V2 release tag is published, reviewers can use the exact V2 code snapshot:
+
+```bash
+git fetch --tags
+git checkout v2.0.0
+```
+
+Until the `v2.0.0` tag is created, use `main` for the completed V2 code.
+
+---
+
 ## What Is Included In V2
 
 The V2 local review build includes:
@@ -303,6 +316,7 @@ Expected output shape:
 
 ```txt
 Created trace: <trace-id>
+Created span: <span-id>
 Created span: <span-id>
 Created span: <span-id>
 Created evaluation: <evaluation-id>

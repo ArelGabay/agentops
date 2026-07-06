@@ -141,23 +141,153 @@ def _build_traces(now: datetime) -> list[Trace]:
     # A fixed ordered spec list keeps the demo dataset recognizable across
     # screenshots, tests, and repeated local setups.
     trace_specs = [
-        ("trace-demo-support-001", "agent-support", "success", 18, 842, 1180, Decimal("0.03")),
-        ("trace-demo-support-002", "agent-support", "success", 16, 1260, 1565, Decimal("0.05")),
-        ("trace-demo-research-001", "agent-research", "success", 14, 2310, 4210, Decimal("0.13")),
-        ("trace-demo-data-001", "agent-data", "error", 12, 3890, 970, Decimal("0.02")),
-        ("trace-demo-content-001", "agent-demo-1", "success", 10, 1650, 2890, Decimal("0.08")),
-        ("trace-demo-code-001", "agent-code", "timeout", 8, 10000, 3120, Decimal("0.10")),
-        ("trace-demo-research-002", "agent-research", "canceled", 6, None, None, None),
-        ("trace-demo-support-003", "agent-support", "success", 4, 675, 890, Decimal("0.03")),
-        ("trace-demo-data-002", "agent-data", "success", 3, 1990, 2450, Decimal("0.07")),
-        ("trace-demo-content-002", "agent-demo-1", "error", 2, 1430, 760, Decimal("0.02")),
-        ("trace-demo-code-002", "agent-code", "success", 1, 940, 1325, Decimal("0.04")),
-        ("trace-demo-support-004", "agent-support", "success", 0, 1180, 1640, Decimal("0.05")),
+        (
+            "trace-demo-support-001",
+            "agent-support",
+            "openai",
+            "success",
+            "completed",
+            18,
+            842,
+            1180,
+            Decimal("0.03"),
+        ),
+        (
+            "trace-demo-support-002",
+            "agent-support",
+            "openai",
+            "success",
+            "completed",
+            16,
+            1260,
+            1565,
+            Decimal("0.05"),
+        ),
+        (
+            "trace-demo-research-001",
+            "agent-research",
+            "anthropic",
+            "success",
+            "end_turn",
+            14,
+            2310,
+            4210,
+            Decimal("0.13"),
+        ),
+        (
+            "trace-demo-data-001",
+            "agent-data",
+            "gemini",
+            "error",
+            "failed",
+            12,
+            3890,
+            970,
+            Decimal("0.02"),
+        ),
+        (
+            "trace-demo-content-001",
+            "agent-demo-1",
+            "openai",
+            "success",
+            "completed",
+            10,
+            1650,
+            2890,
+            Decimal("0.08"),
+        ),
+        (
+            "trace-demo-code-001",
+            "agent-code",
+            "openai",
+            "timeout",
+            "timeout",
+            8,
+            10000,
+            3120,
+            Decimal("0.10"),
+        ),
+        (
+            "trace-demo-research-002",
+            "agent-research",
+            "anthropic",
+            "canceled",
+            "cancelled",
+            6,
+            None,
+            None,
+            None,
+        ),
+        (
+            "trace-demo-support-003",
+            "agent-support",
+            "openai",
+            "success",
+            "completed",
+            4,
+            675,
+            890,
+            Decimal("0.03"),
+        ),
+        (
+            "trace-demo-data-002",
+            "agent-data",
+            "gemini",
+            "success",
+            "stop",
+            3,
+            1990,
+            2450,
+            Decimal("0.07"),
+        ),
+        (
+            "trace-demo-content-002",
+            "agent-demo-1",
+            "openai",
+            "error",
+            "failed",
+            2,
+            1430,
+            760,
+            Decimal("0.02"),
+        ),
+        (
+            "trace-demo-code-002",
+            "agent-code",
+            "openai",
+            "success",
+            "completed",
+            1,
+            940,
+            1325,
+            Decimal("0.04"),
+        ),
+        (
+            "trace-demo-support-004",
+            "agent-support",
+            "openai",
+            "success",
+            "completed",
+            0,
+            1180,
+            1640,
+            Decimal("0.05"),
+        ),
     ]
 
     traces: list[Trace] = []
 
-    for trace_id, agent_id, status, hours_ago, latency_ms, tokens, cost in trace_specs:
+    for (
+        trace_id,
+        agent_id,
+        provider,
+        status,
+        raw_status,
+        hours_ago,
+        latency_ms,
+        tokens,
+        cost,
+    ) in trace_specs:
         started_at = now - timedelta(hours=hours_ago)
         ended_at = (
             started_at + timedelta(milliseconds=latency_ms)
@@ -169,7 +299,9 @@ def _build_traces(now: datetime) -> list[Trace]:
             Trace(
                 id=trace_id,
                 agent_id=agent_id,
+                provider=provider,
                 status=status,
+                raw_status=raw_status,
                 input_text=_trace_input(agent_id),
                 output_text=_trace_output(status),
                 latency_ms=latency_ms,
@@ -204,6 +336,7 @@ def _build_spans(now: datetime) -> list[Span]:
         ],
     ):
         started_at = now - timedelta(hours=18 - index)
+        provider = _provider_for_trace(trace_id)
 
         spans.extend(
             [
@@ -224,7 +357,9 @@ def _build_spans(now: datetime) -> list[Span]:
                     trace_id=trace_id,
                     name="LLM Response",
                     span_type="llm",
+                    provider=provider,
                     status="success",
+                    raw_status=_success_raw_status_for_provider(provider),
                     input_text="Generate agent response",
                     output_text="Agent response generated",
                     latency_ms=720 + index * 35,
@@ -279,6 +414,26 @@ def _build_evaluations(now: datetime) -> list[Evaluation]:
         for index, (trace_id, evaluator_name, score, result, hallucination_score)
         in enumerate(evaluation_specs)
     ]
+
+
+def _provider_for_trace(trace_id: str) -> str:
+    if "research" in trace_id:
+        return "anthropic"
+
+    if "data" in trace_id:
+        return "gemini"
+
+    return "openai"
+
+
+def _success_raw_status_for_provider(provider: str) -> str:
+    if provider == "anthropic":
+        return "end_turn"
+
+    if provider == "gemini":
+        return "stop"
+
+    return "completed"
 
 
 def _trace_input(agent_id: str) -> str:
