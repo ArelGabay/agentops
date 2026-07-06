@@ -27,6 +27,43 @@ DEMO_AGENT_IDS = [
     "agent-data",
 ]
 
+DEMO_TRACE_COUNT = 48
+
+AGENT_SEQUENCE = [
+    "agent-support",
+    "agent-research",
+    "agent-data",
+    "agent-demo-1",
+    "agent-code",
+]
+
+STATUS_SEQUENCE = [
+    "success",
+    "success",
+    "error",
+    "success",
+    "timeout",
+    "success",
+    "canceled",
+    "in-progress",
+]
+
+AGENT_SLUGS = {
+    "agent-demo-1": "content",
+    "agent-support": "support",
+    "agent-research": "research",
+    "agent-code": "code",
+    "agent-data": "data",
+}
+
+AGENT_PROVIDERS = {
+    "agent-demo-1": "openai",
+    "agent-support": "openai",
+    "agent-research": "anthropic",
+    "agent-code": "openai",
+    "agent-data": "gemini",
+}
+
 
 @dataclass(frozen=True)
 class DemoSeedSummary:
@@ -138,156 +175,26 @@ def _build_agents() -> list[Agent]:
 
 
 def _build_traces(now: datetime) -> list[Trace]:
-    # A fixed ordered spec list keeps the demo dataset recognizable across
-    # screenshots, tests, and repeated local setups.
-    trace_specs = [
-        (
-            "trace-demo-support-001",
-            "agent-support",
-            "openai",
-            "success",
-            "completed",
-            18,
-            842,
-            1180,
-            Decimal("0.03"),
-        ),
-        (
-            "trace-demo-support-002",
-            "agent-support",
-            "openai",
-            "success",
-            "completed",
-            16,
-            1260,
-            1565,
-            Decimal("0.05"),
-        ),
-        (
-            "trace-demo-research-001",
-            "agent-research",
-            "anthropic",
-            "success",
-            "end_turn",
-            14,
-            2310,
-            4210,
-            Decimal("0.13"),
-        ),
-        (
-            "trace-demo-data-001",
-            "agent-data",
-            "gemini",
-            "error",
-            "failed",
-            12,
-            3890,
-            970,
-            Decimal("0.02"),
-        ),
-        (
-            "trace-demo-content-001",
-            "agent-demo-1",
-            "openai",
-            "success",
-            "completed",
-            10,
-            1650,
-            2890,
-            Decimal("0.08"),
-        ),
-        (
-            "trace-demo-code-001",
-            "agent-code",
-            "openai",
-            "timeout",
-            "timeout",
-            8,
-            10000,
-            3120,
-            Decimal("0.10"),
-        ),
-        (
-            "trace-demo-research-002",
-            "agent-research",
-            "anthropic",
-            "canceled",
-            "cancelled",
-            6,
-            None,
-            None,
-            None,
-        ),
-        (
-            "trace-demo-support-003",
-            "agent-support",
-            "openai",
-            "success",
-            "completed",
-            4,
-            675,
-            890,
-            Decimal("0.03"),
-        ),
-        (
-            "trace-demo-data-002",
-            "agent-data",
-            "gemini",
-            "success",
-            "stop",
-            3,
-            1990,
-            2450,
-            Decimal("0.07"),
-        ),
-        (
-            "trace-demo-content-002",
-            "agent-demo-1",
-            "openai",
-            "error",
-            "failed",
-            2,
-            1430,
-            760,
-            Decimal("0.02"),
-        ),
-        (
-            "trace-demo-code-002",
-            "agent-code",
-            "openai",
-            "success",
-            "completed",
-            1,
-            940,
-            1325,
-            Decimal("0.04"),
-        ),
-        (
-            "trace-demo-support-004",
-            "agent-support",
-            "openai",
-            "success",
-            "completed",
-            0,
-            1180,
-            1640,
-            Decimal("0.05"),
-        ),
-    ]
-
     traces: list[Trace] = []
+    agent_counts = {agent_id: 0 for agent_id in DEMO_AGENT_IDS}
 
-    for (
-        trace_id,
-        agent_id,
-        provider,
-        status,
-        raw_status,
-        hours_ago,
-        latency_ms,
-        tokens,
-        cost,
-    ) in trace_specs:
+    # A deterministic generator gives the demo enough depth for charts while
+    # keeping IDs and counts stable for screenshots and tests.
+    for index in range(DEMO_TRACE_COUNT):
+        agent_id = AGENT_SEQUENCE[index % len(AGENT_SEQUENCE)]
+        agent_counts[agent_id] += 1
+
+        provider = AGENT_PROVIDERS[agent_id]
+        status = STATUS_SEQUENCE[index % len(STATUS_SEQUENCE)]
+        raw_status = _raw_status_for(provider, status)
+        trace_id = (
+            f"trace-demo-{AGENT_SLUGS[agent_id]}-{agent_counts[agent_id]:03d}"
+        )
+        hours_ago = _hours_ago_for(index)
+        latency_ms = _latency_for(index, status)
+        tokens = _tokens_for(index, status)
+        cost = _cost_for(tokens)
+
         started_at = now - timedelta(hours=hours_ago)
         ended_at = (
             started_at + timedelta(milliseconds=latency_ms)
@@ -317,26 +224,15 @@ def _build_traces(now: datetime) -> list[Trace]:
 
 def _build_spans(now: datetime) -> list[Span]:
     spans: list[Span] = []
+    trace_ids = [trace.id for trace in _build_traces(now)]
 
     # Span timestamps are anchored to each demo trace window so the trace detail
     # page shows a believable execution timeline.
-    for index, trace_id in enumerate(
-        [
-            "trace-demo-support-001",
-            "trace-demo-support-002",
-            "trace-demo-research-001",
-            "trace-demo-data-001",
-            "trace-demo-content-001",
-            "trace-demo-code-001",
-            "trace-demo-support-003",
-            "trace-demo-data-002",
-            "trace-demo-content-002",
-            "trace-demo-code-002",
-            "trace-demo-support-004",
-        ],
-    ):
-        started_at = now - timedelta(hours=18 - index)
+    for index, trace_id in enumerate(trace_ids):
+        started_at = now - timedelta(hours=_hours_ago_for(index))
         provider = _provider_for_trace(trace_id)
+        status = STATUS_SEQUENCE[index % len(STATUS_SEQUENCE)]
+        llm_status = "error" if status == "error" else "success"
 
         spans.extend(
             [
@@ -358,10 +254,14 @@ def _build_spans(now: datetime) -> list[Span]:
                     name="LLM Response",
                     span_type="llm",
                     provider=provider,
-                    status="success",
-                    raw_status=_success_raw_status_for_provider(provider),
+                    status=llm_status,
+                    raw_status=_raw_status_for(provider, llm_status),
                     input_text="Generate agent response",
-                    output_text="Agent response generated",
+                    output_text=(
+                        "Agent response failed"
+                        if llm_status == "error"
+                        else "Agent response generated"
+                    ),
                     latency_ms=720 + index * 35,
                     started_at=started_at + timedelta(milliseconds=140),
                     ended_at=started_at + timedelta(milliseconds=860 + index * 35),
@@ -385,35 +285,73 @@ def _build_spans(now: datetime) -> list[Span]:
                 )
             )
 
+        if index % 3 == 0:
+            spans.append(
+                Span(
+                    id=f"{trace_id}-span-retrieval",
+                    trace_id=trace_id,
+                    name="Context Retrieval",
+                    span_type="retrieval",
+                    status="success",
+                    input_text="Fetch relevant memory and documents",
+                    output_text="Retrieved ranked context snippets",
+                    latency_ms=280 + index * 8,
+                    started_at=started_at + timedelta(milliseconds=1340),
+                    ended_at=started_at + timedelta(milliseconds=1620 + index * 8),
+                )
+            )
+
+        if index % 4 == 0:
+            spans.append(
+                Span(
+                    id=f"{trace_id}-span-evaluation",
+                    trace_id=trace_id,
+                    name="Safety Check",
+                    span_type="evaluation",
+                    status="success",
+                    input_text="Run lightweight policy and quality checks",
+                    output_text="Checks completed",
+                    latency_ms=180 + index * 5,
+                    started_at=started_at + timedelta(milliseconds=1660),
+                    ended_at=started_at + timedelta(milliseconds=1840 + index * 5),
+                )
+            )
+
     return spans
 
 
 def _build_evaluations(now: datetime) -> list[Evaluation]:
-    # Evaluations are generated from a small fixed spec so the demo dashboard
-    # and evaluations page always show stable quality examples.
-    evaluation_specs = [
-        ("trace-demo-support-001", "Answer Quality", Decimal("94.50"), "pass", Decimal("3.00")),
-        ("trace-demo-support-002", "Answer Quality", Decimal("91.00"), "pass", Decimal("4.50")),
-        ("trace-demo-research-001", "Groundedness", Decimal("88.00"), "pass", Decimal("7.00")),
-        ("trace-demo-data-001", "Error Review", Decimal("42.00"), "fail", Decimal("22.00")),
-        ("trace-demo-content-001", "Tone Review", Decimal("82.00"), "pass", Decimal("6.00")),
-        ("trace-demo-data-002", "Data Accuracy", Decimal("90.00"), "pass", Decimal("5.00")),
-        ("trace-demo-content-002", "Error Review", Decimal("58.00"), "fail", Decimal("18.00")),
+    evaluations: list[Evaluation] = []
+    evaluator_names = [
+        "Answer Quality",
+        "Groundedness",
+        "Tool Use Review",
+        "Safety Review",
     ]
 
-    return [
-        Evaluation(
-            trace_id=trace_id,
-            evaluator_name=evaluator_name,
-            score=score,
-            result=result,
-            hallucination_score=hallucination_score,
-            feedback=f"Demo evaluation for {trace_id}.",
-            created_at=now - timedelta(minutes=index * 9),
+    # Evaluate every other trace so the evaluations page has volume without
+    # making every trace look identical.
+    for index, trace in enumerate(_build_traces(now)):
+        if index % 2 != 0:
+            continue
+
+        score = Decimal(str(94 - (index % 12) * 4))
+        result = "pass" if score >= Decimal("70") else "fail"
+        hallucination_score = Decimal(str(3 + (index % 8) * 2))
+
+        evaluations.append(
+            Evaluation(
+                trace_id=trace.id,
+                evaluator_name=evaluator_names[index % len(evaluator_names)],
+                score=score,
+                result=result,
+                hallucination_score=hallucination_score,
+                feedback=f"Demo evaluation for {trace.id}.",
+                created_at=now - timedelta(minutes=index * 9),
+            )
         )
-        for index, (trace_id, evaluator_name, score, result, hallucination_score)
-        in enumerate(evaluation_specs)
-    ]
+
+    return evaluations
 
 
 def _provider_for_trace(trace_id: str) -> str:
@@ -426,14 +364,66 @@ def _provider_for_trace(trace_id: str) -> str:
     return "openai"
 
 
-def _success_raw_status_for_provider(provider: str) -> str:
-    if provider == "anthropic":
-        return "end_turn"
+def _raw_status_for(provider: str, status: str) -> str:
+    raw_statuses = {
+        "openai": {
+            "success": "completed",
+            "error": "failed",
+            "timeout": "timeout",
+            "canceled": "cancelled",
+            "in-progress": "queued",
+        },
+        "anthropic": {
+            "success": "end_turn",
+            "error": "error",
+            "timeout": "max_tokens",
+            "canceled": "cancelled",
+            "in-progress": "tool_use",
+        },
+        "gemini": {
+            "success": "stop",
+            "error": "failed",
+            "timeout": "max_tokens",
+            "canceled": "cancelled",
+            "in-progress": "pending",
+        },
+    }
 
-    if provider == "gemini":
-        return "stop"
+    return raw_statuses[provider][status]
 
-    return "completed"
+
+def _latency_for(index: int, status: str) -> int | None:
+    if status in {"canceled", "in-progress"}:
+        return None
+
+    if status == "timeout":
+        return 10000
+
+    return 650 + (index % 11) * 210
+
+
+def _hours_ago_for(index: int) -> int:
+    if index < 18:
+        return 6 + index * 9
+
+    if index < 36:
+        return 168 + (index - 18) * 28
+
+    return 720 + (index - 36) * 96
+
+
+def _tokens_for(index: int, status: str) -> int | None:
+    if status in {"canceled", "in-progress"}:
+        return None
+
+    return 780 + (index % 13) * 315
+
+
+def _cost_for(tokens: int | None) -> Decimal | None:
+    if tokens is None:
+        return None
+
+    return (Decimal(tokens) * Decimal("0.00003")).quantize(Decimal("0.0001"))
 
 
 def _trace_input(agent_id: str) -> str:

@@ -215,7 +215,7 @@ The command seeds known demo rows safely and predictably.
 Expected output:
 
 ```txt
-Seeded demo data: 5 agents, 12 traces, 28 spans, 7 evaluations.
+Seeded demo data: 5 agents, 48 traces, 148 spans, 24 evaluations.
 ```
 
 Useful options:

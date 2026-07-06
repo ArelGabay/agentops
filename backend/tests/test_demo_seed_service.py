@@ -12,9 +12,9 @@ def test_seed_demo_data_creates_demo_rows_on_first_run(
     summary = seed_demo_data(db_session)
 
     assert summary.agents == 5
-    assert summary.traces == 12
-    assert summary.spans == 28
-    assert summary.evaluations == 7
+    assert summary.traces == 48
+    assert summary.spans == 148
+    assert summary.evaluations == 24
 
     assert summary.existing_agents == 0
     assert summary.existing_traces == 0
@@ -25,9 +25,24 @@ def test_seed_demo_data_creates_demo_rows_on_first_run(
     assert summary.dry_run is False
 
     assert db_session.query(Agent).count() == 5
-    assert db_session.query(Trace).count() == 12
-    assert db_session.query(Span).count() == 28
-    assert db_session.query(Evaluation).count() == 7
+    assert db_session.query(Trace).count() == 48
+    assert db_session.query(Span).count() == 148
+    assert db_session.query(Evaluation).count() == 24
+
+    traces = db_session.query(Trace).all()
+
+    assert {trace.status for trace in traces} == {
+        "success",
+        "error",
+        "timeout",
+        "canceled",
+        "in-progress",
+    }
+    assert {trace.provider for trace in traces} == {
+        "openai",
+        "anthropic",
+        "gemini",
+    }
 
     trace = (
         db_session.query(Trace)
@@ -64,9 +79,9 @@ def test_seed_demo_data_dry_run_does_not_write_rows(
     summary = seed_demo_data(db_session, dry_run=True)
 
     assert summary.agents == 5
-    assert summary.traces == 12
-    assert summary.spans == 28
-    assert summary.evaluations == 7
+    assert summary.traces == 48
+    assert summary.spans == 148
+    assert summary.evaluations == 24
     assert summary.dry_run is True
     assert summary.reset_performed is False
     assert summary.found_existing_data is False
@@ -86,17 +101,17 @@ def test_seed_demo_data_reset_replaces_existing_demo_rows(
     summary = seed_demo_data(db_session, reset=True)
 
     assert summary.agents == 5
-    assert summary.traces == 12
-    assert summary.spans == 28
-    assert summary.evaluations == 7
+    assert summary.traces == 48
+    assert summary.spans == 148
+    assert summary.evaluations == 24
     assert summary.found_existing_data is True
     assert summary.reset_performed is True
     assert summary.dry_run is False
 
     assert db_session.query(Agent).count() == 5
-    assert db_session.query(Trace).count() == 12
-    assert db_session.query(Span).count() == 28
-    assert db_session.query(Evaluation).count() == 7
+    assert db_session.query(Trace).count() == 48
+    assert db_session.query(Span).count() == 148
+    assert db_session.query(Evaluation).count() == 24
 
 
 def test_seed_demo_data_trace_limit_filters_related_rows(
@@ -105,8 +120,8 @@ def test_seed_demo_data_trace_limit_filters_related_rows(
     summary = seed_demo_data(db_session, trace_limit=3)
 
     assert summary.traces == 3
-    assert summary.spans == 8
-    assert summary.evaluations == 3
+    assert summary.spans == 10
+    assert summary.evaluations == 2
 
     trace_ids = {trace.id for trace in db_session.query(Trace).all()}
     span_trace_ids = {span.trace_id for span in db_session.query(Span).all()}
@@ -132,7 +147,7 @@ def test_seed_demo_data_uses_fixed_base_time(
         .one()
     )
 
-    assert first_trace.started_at == datetime(2026, 6, 30, 18, 0)
+    assert first_trace.started_at == datetime(2026, 7, 1, 6, 0)
 
 
 def test_seed_demo_data_reset_leaves_unrelated_rows_untouched(
