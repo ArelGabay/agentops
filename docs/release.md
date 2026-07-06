@@ -360,7 +360,13 @@ Expected backend test result shape:
 
 Optional live-provider verification:
 
-First edit `backend/.env` and replace the provider values you want to test:
+First copy the example env file if you have not already done it:
+
+```bash
+cp .env.example .env
+```
+
+Then edit `backend/.env` and replace the provider values you want to test:
 
 ```txt
 AGENTOPS_BASE_URL=http://127.0.0.1:8000

@@ -281,7 +281,13 @@ alembic upgrade head
 uvicorn app.main:app --reload
 ```
 
-For normal local review, the default `.env.example` values are enough.
+For normal local review, copy `.env.example` into a real local env file:
+
+```bash
+cp .env.example .env
+```
+
+The default values in the new `backend/.env` file are enough for the normal local demo.
 
 For optional live-provider checks, edit `backend/.env` and replace the provider placeholders you want to test:
 
