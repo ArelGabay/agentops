@@ -26,28 +26,6 @@ If you want the high-level product story and engineering decisions before runnin
 
 ---
 
-## Stable V1 Snapshot
-
-AgentOps V1 remains available as a stable GitHub release.
-
-If you want to review the exact historical V1 project, use:
-
-```bash
-git clone https://github.com/ArelGabay/agentops.git
-cd agentops
-git checkout v1.0.0
-```
-
-You can also download the V1 source code from the GitHub Releases page:
-
-```txt
-https://github.com/ArelGabay/agentops/releases
-```
-
-This keeps the V1 snapshot stable while `main` now reflects the completed V2 product.
-
----
-
 ## What Is Included In The Current Review Build
 
 This local review build includes:
@@ -304,7 +282,7 @@ The settings page shows:
 - persisted workspace preferences
 - environment and appearance defaults
 - backend-backed unavailable configuration areas
-- unavailable V1 features clearly labeled as unavailable
+- unavailable features clearly labeled as unavailable
 
 ---
 

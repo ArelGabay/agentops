@@ -27,7 +27,6 @@ Completed:
 - Backend API tests and GitHub Actions CI for backend/frontend verification
 - Real screenshots and mockups for portfolio presentation
 - Local review guide for recruiter-friendly setup and review
-- Stable `v1.0.0` Git tag for reviewing the exact V1 snapshot
 - Product surface cleanup so visible navigation and actions are honest
 - Provider-aware raw status capture for traces and spans with normalized app statuses
 - Real dashboard range presets for 7, 30, and 90 day observability views
@@ -44,7 +43,7 @@ Not built yet:
 
 The easiest way to review the current project is to use the local review guide:
 
-[AgentOps V1 Local Demo Guide](docs/release.md)
+[AgentOps Local Review Guide](docs/release.md)
 
 If you want the product story and engineering decisions before running the app, start here:
 
@@ -58,20 +57,6 @@ The guide includes:
 - optional SDK demo commands
 - optional live-provider verification
 - expected results for the local review flow
-
-Reviewers who specifically want the original V1 snapshot can still use the stable `v1.0.0` tag:
-
-```bash
-git clone https://github.com/ArelGabay/agentops.git
-cd agentops
-git checkout v1.0.0
-```
-
-The V1 source archive is also available from GitHub Releases:
-
-```txt
-https://github.com/ArelGabay/agentops/releases
-```
 
 ## Product Vision
 
