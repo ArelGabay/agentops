@@ -60,14 +60,14 @@ The guide includes:
 
 ## V2 Snapshot
 
-After the V2 release tag is published, reviewers can fetch the exact V2 snapshot instead of using the latest `main` branch:
+Reviewers can fetch the exact V2 snapshot instead of using the latest `main` branch:
 
 ```bash
 git fetch --tags
 git checkout v2.0.0
 ```
 
-Until the `v2.0.0` tag is created, `main` contains the current completed V2 code.
+Use `main` if you want the latest post-V2 work instead of the frozen V2 release snapshot.
 
 ## Product Vision
 
@@ -471,7 +471,7 @@ python -m app.utils.seed_demo_data --trace-limit 3 --reset
 python -m app.utils.seed_demo_data --base-time 2026-07-01T12:00:00+00:00 --dry-run
 ```
 
-## V2 SDK Demo
+## SDK Demo
 
 The local SDK lives under `backend/sdk/agentops`.
 
@@ -491,7 +491,7 @@ source .venv/bin/activate
 python sdk/demo.py
 ```
 
-The demo simulates the V2 SDK flow: one trace opens, three spans run inside it, the trace finalizes, and one rule-based evaluation is stored.
+The demo shows the current recommended SDK path: a decorator opens the trace before the agent function runs, three spans attach inside that live trace, the trace finalizes when the function returns, and one rule-based evaluation is stored.
 
 Expected output:
 
@@ -556,7 +556,7 @@ V3 focuses on making AgentOps much easier to adopt in real apps. The main goal i
 
 ## V3 Milestones
 
-- [ ] **Decorator-based trace tracking**
+- [x] **Decorator-based trace tracking**
 - [ ] **Provider auto-capture for status, tokens, and cost**
 - [ ] **Low-code span helpers**
 - [ ] **Provider wrappers for OpenAI, Anthropic, and Gemini**
@@ -569,7 +569,7 @@ V3 focuses on making AgentOps much easier to adopt in real apps. The main goal i
 
 V3 stays portfolio-first and locally easy to review. Authentication, billing, and hosted SaaS boundaries remain later work.
 
-Upcoming milestone: **Decorator-based trace tracking**. This starts V3 by removing `with TraceTracker(...)` from the main recommended SDK path and replacing it with a much simpler trace setup for real app code.
+Upcoming milestone: **Provider auto-capture for status, tokens, and cost**. This step moves more provider telemetry into the SDK automatically so app code stays small while AgentOps gets richer trace data.
 
 ## Project Philosophy
 

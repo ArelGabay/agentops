@@ -190,15 +190,12 @@ That includes:
 
 V2 is not trying to become a hosted commercial platform yet. Authentication, billing, advanced SDK delivery guarantees, and deployment productization remain future work.
 
-## After V2
+## What Comes After V2
 
-The next step after V2 should be planned deliberately, not added as an automatic checklist.
+The next stage is V3, and it starts from a clear product goal instead of a vague future bucket.
 
-Strong future directions could include:
+The first completed step is decorator-based trace tracking, which removes `with TraceTracker(...)` from the main recommended SDK path and makes real app instrumentation easier to adopt.
 
-- richer provider-specific integrations
-- broader SDK instrumentation paths
-- stronger multi-project and authentication boundaries
-- eventual hosted product considerations if the project evolves beyond portfolio scope
+The next V3 direction is to capture more provider telemetry automatically, especially raw status, tokens, and cost, while keeping the SDK simple enough for a portfolio reviewer to understand quickly.
 
-The important point is that future work should build on a completed V2 foundation rather than patching an unfinished release.
+Later V3 work can build on that stronger SDK foundation with lower-code span helpers, richer trace details, and deeper analytics without jumping too early into hosted-product concerns.

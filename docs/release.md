@@ -28,14 +28,14 @@ If you want the high-level product story and engineering decisions before runnin
 
 ## V2 Snapshot
 
-After the V2 release tag is published, reviewers can use the exact V2 code snapshot:
+Reviewers can use the exact V2 code snapshot:
 
 ```bash
 git fetch --tags
 git checkout v2.0.0
 ```
 
-Until the `v2.0.0` tag is created, use `main` for the completed V2 code.
+Use `main` if you want the latest post-V2 work instead of the frozen V2 release snapshot.
 
 ---
 
@@ -299,7 +299,7 @@ The settings page shows:
 
 ---
 
-## Optional V2 SDK Demo
+## Optional SDK Demo
 
 The SDK is how an application sends telemetry into AgentOps.
 
@@ -311,6 +311,8 @@ source .venv/bin/activate
 pip install -e ./sdk
 python sdk/demo.py
 ```
+
+The demo uses the current recommended SDK path: a decorator opens the trace first, inner steps create spans while the agent is still running, and the final return value closes the trace with its output.
 
 Expected output shape:
 

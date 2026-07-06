@@ -5,7 +5,9 @@ from agentops import (
     AgentOpsClient,
     AgentOpsRequestError,
     SpanTracker,
-    TraceTracker,
+    configure,
+    get_current_trace_id,
+    observe_agent,
 )
 
 
@@ -34,79 +36,76 @@ def evaluate_answer(answer: str) -> dict[str, object]:
     }
 
 
+@observe_agent(agent_id="agent-demo-1")
+def run_demo_agent(question: str, client: AgentOpsClient) -> str:
+    # The decorator created the trace before this function started running.
+    trace_id = get_current_trace_id()
+    print(f"Created trace: {trace_id}")
+
+    with SpanTracker(
+        client,
+        trace_id=trace_id,
+        name="Retrieve Order",
+        span_type="tool",
+        input_text=question,
+    ) as span:
+        time.sleep(0.01)
+        order_context = retrieve_order(question)
+        span.set_output(order_context)
+
+    print(f"Created span: {span.id}")
+
+    with SpanTracker(
+        client,
+        trace_id=trace_id,
+        name="Generate Answer",
+        span_type="llm",
+        input_text=order_context,
+        provider="openai",
+        raw_status="completed",
+    ) as span:
+        time.sleep(0.01)
+        answer = generate_answer(question, order_context)
+        span.set_output(answer)
+
+    print(f"Created span: {span.id}")
+
+    with SpanTracker(
+        client,
+        trace_id=trace_id,
+        name="Format Final Answer",
+        span_type="workflow",
+        input_text=answer,
+    ) as span:
+        time.sleep(0.01)
+        final_answer = answer.strip()
+        span.set_output(final_answer)
+
+    print(f"Created span: {span.id}")
+
+    evaluation = evaluate_answer(final_answer)
+    created_evaluation = client.create_evaluation(
+        trace_id=trace_id,
+        evaluator_name="Demo Rule Evaluator",
+        **evaluation,
+    )
+    print(f"Created evaluation: {created_evaluation['id']}")
+
+    return final_answer
+
+
 def main() -> None:
     client = AgentOpsClient()
+    configure(base_url=client.base_url)
 
     try:
         question = "Where is my order?"
-
-        with TraceTracker(
-            client=client,
-            agent_id="agent-demo-1",
-            input_text=question,
-            provider="openai",
-            raw_status="completed",
-        ) as trace:
-            trace_id = trace.id
-            if trace_id is None:
-                raise RuntimeError("Trace id was not created.")
-
-            print(f"Created trace: {trace_id}")
-
-            with SpanTracker(
-                client,
-                trace_id=trace_id,
-                name="Retrieve Order",
-                span_type="tool",
-                input_text=question,
-            ) as span:
-                time.sleep(0.01)
-                order_context = retrieve_order(question)
-                span.set_output(order_context)
-
-            print(f"Created span: {span.id}")
-
-            with SpanTracker(
-                client,
-                trace_id=trace_id,
-                name="Generate Answer",
-                span_type="llm",
-                input_text=order_context,
-                provider="openai",
-                raw_status="completed",
-            ) as span:
-                time.sleep(0.01)
-                answer = generate_answer(question, order_context)
-                span.set_output(answer)
-
-            print(f"Created span: {span.id}")
-
-            with SpanTracker(
-                client,
-                trace_id=trace_id,
-                name="Format Final Answer",
-                span_type="workflow",
-                input_text=answer,
-            ) as span:
-                time.sleep(0.01)
-                final_answer = answer.strip()
-                span.set_output(final_answer)
-
-            print(f"Created span: {span.id}")
-
-            trace.set_output(final_answer)
-
-        evaluation = evaluate_answer(final_answer)
-        created_evaluation = client.create_evaluation(
-            trace_id=trace_id,
-            evaluator_name="Demo Rule Evaluator",
-            **evaluation,
-        )
-
-        print(f"Created evaluation: {created_evaluation['id']}")
+        final_answer = run_demo_agent(question, client)
+        print(f"Final answer: {final_answer}")
     except (AgentOpsAPIError, AgentOpsRequestError) as error:
         print(f"AgentOps SDK error: {error}")
         raise
+
 
 if __name__ == "__main__":
     main()

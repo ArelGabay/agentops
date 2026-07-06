@@ -11,6 +11,7 @@ from agentops.errors import (
 )
 from agentops.status_adapters import adapt_provider_status
 from agentops.provider_extractors import extract_provider_status
+from agentops.config import configure, get_current_trace_id, observe_agent
 
 __all__ = [
     "AgentOpsClient",
@@ -22,4 +23,7 @@ __all__ = [
     "AgentOpsStatusAdapterError",
     "adapt_provider_status",
     "extract_provider_status",
+    "configure",
+    "get_current_trace_id",
+    "observe_agent",
 ]

@@ -227,14 +227,15 @@ python -m app.utils.seed_demo_data --trace-limit 3 --reset
 python -m app.utils.seed_demo_data --base-time 2026-07-01T12:00:00+00:00 --dry-run
 ```
 
-## V2 SDK Demo
+## SDK Demo
 
 The local Python SDK lives under `sdk/agentops`.
 
 It currently supports:
 
 - `AgentOpsClient` for `POST /traces`, `POST /spans`, and `POST /evaluations`
-- `SpanTracker` and `TraceTracker` timing helpers
+- `configure(...)`, `observe_agent(...)`, and `get_current_trace_id()` for the main trace flow
+- `SpanTracker` for manual nested steps inside a running trace
 - an optional LangChain callback integration
 - a local demo script that creates one trace, three spans, and one evaluation
 
@@ -250,6 +251,8 @@ Before running the demo, make sure PostgreSQL and the FastAPI backend are runnin
 ```bash
 python sdk/demo.py
 ```
+
+The demo uses the current recommended SDK path: a decorator creates the trace before the agent function body runs, inner steps attach spans to that live trace id, and the final return value becomes the trace output.
 
 Expected output:
 
@@ -298,7 +301,7 @@ pytest -m live_provider -s
 
 The live tests make one real low-cost provider call per enabled provider, store a trace, store multiple spans, add an evaluation, and verify that `provider`, normalized `status`, and original `raw_status` are all preserved correctly.
 
-This flow is optional for local reviewers and is intended as a release-quality verification pass for the completed V2 backend and SDK behavior.
+This flow is optional for local reviewers and is intended as a release-quality verification pass for the current backend and SDK behavior.
 
 ## Database Setup
 

@@ -1,8 +1,8 @@
-# AgentOps V2 SDK
+# AgentOps SDK
 
-Lightweight local Python SDK for sending traces, spans, and evaluations to the AgentOps V2 backend.
+Lightweight local Python SDK for sending traces, spans, and evaluations to the AgentOps backend.
 
-## V2 Local Development Install
+## Local Development Install
 
 From `backend/sdk`:
 
@@ -17,53 +17,51 @@ The SDK observes and reports telemetry. It does not run agents, orchestrate work
 ## Basic Usage
 
 ```python
-from agentops import AgentOpsClient, SpanTracker, TraceTracker
+from agentops import (
+    AgentOpsClient,
+    SpanTracker,
+    configure,
+    get_current_trace_id,
+    observe_agent,
+)
 
 client = AgentOpsClient(base_url="http://127.0.0.1:8000")
+configure(base_url=client.base_url)
 
 def lookup_order(order_id: str) -> str:
     # This is your app logic, not SDK logic.
     return f"Order {order_id} is out for delivery."
 
 
+@observe_agent(agent_id="agent-demo-1")
 def run_support_agent(question: str, order_id: str) -> str:
-    # The trace wraps one full agent run.
-    # AgentOps creates the trace as soon as this block starts.
-    with TraceTracker(
+    # The decorator creates the trace before this function starts running.
+    trace_id = get_current_trace_id()
+
+    # This span tracks one smaller step inside the trace.
+    with SpanTracker(
         client=client,
-        agent_id="agent-demo-1",
+        trace_id=trace_id,
+        name="Lookup Order",
+        span_type="tool",
+        input_text=order_id,
+    ) as span:
+        order_status = lookup_order(order_id)
+        span.set_output(order_status)
+
+    # This span tracks the model step that turns data into the final reply.
+    with SpanTracker(
+        client=client,
+        trace_id=trace_id,
+        name="Generate Answer",
+        span_type="llm",
         input_text=question,
-    ) as trace:
-        trace_id = trace.id
-        if trace_id is None:
-            raise RuntimeError("Trace id was not created.")
+    ) as span:
+        answer = f"Your order update: {order_status}"
+        span.set_output(answer)
 
-        # This span tracks one smaller step inside the trace.
-        with SpanTracker(
-            client=client,
-            trace_id=trace_id,
-            name="Lookup Order",
-            span_type="tool",
-            input_text=order_id,
-        ) as span:
-            order_status = lookup_order(order_id)
-            span.set_output(order_status)
-
-        # This span tracks the model step that turns data into the final reply.
-        with SpanTracker(
-            client=client,
-            trace_id=trace_id,
-            name="Generate Answer",
-            span_type="llm",
-            input_text=question,
-        ) as span:
-            answer = f"Your order update: {order_status}"
-            span.set_output(answer)
-
-        # Set the final trace output before the block closes.
-        # When the block ends, AgentOps updates the same trace row as finished.
-        trace.set_output(answer)
-        return answer
+    # Returning the final answer lets AgentOps store it as the trace output.
+    return answer
 
 
 final_answer = run_support_agent(
@@ -76,29 +74,32 @@ print(final_answer)
 
 In this example:
 
-- `AgentOpsClient` sends data to the backend API
-- `TraceTracker` creates the trace when the block opens and updates that same trace when the block closes
-- `SpanTracker` records a smaller step inside the running trace
+- `configure(...)` sets one shared SDK client for the decorator path
+- `observe_agent(...)` creates the trace before the function runs and finishes it when the function returns
+- `get_current_trace_id()` lets inner code attach manual spans to the active trace
+- `SpanTracker` records smaller steps inside the running trace
 - the agent application still owns the actual agent logic, model calls, and workflow steps
 
 Because the trace now exists immediately, nested `SpanTracker` blocks can attach to the live trace id while the agent is still running.
+
+`TraceTracker` still exists for advanced/manual control, but the decorator path is now the main recommended SDK entrypoint.
 
 ## Error Handling
 
 The SDK raises AgentOps-specific exceptions when ingestion fails.
 
 ```python
-from agentops import AgentOpsAPIError, AgentOpsClient, TraceTracker
+from agentops import AgentOpsAPIError, AgentOpsClient, configure, observe_agent
 
 client = AgentOpsClient(base_url="http://127.0.0.1:8000")
+configure(base_url=client.base_url)
 
 try:
-    with TraceTracker(
-        client=client,
-        agent_id="missing-agent",
-        input_text="Where is my order?",
-    ) as trace:
-        trace.set_output("Your order is out for delivery.")
+    @observe_agent(agent_id="missing-agent")
+    def run_agent(question: str) -> str:
+        return "Your order is out for delivery."
+
+    run_agent("Where is my order?")
 except AgentOpsAPIError as error:
     print(error)
     print(error.status_code)
@@ -177,7 +178,7 @@ The live smoke tests verify that the SDK can:
 - store normalized AgentOps `status`
 - preserve the provider name on trace and span records
 
-This is the release-quality verification path for the completed V2 SDK surface.
+This is the release-quality verification path for the current SDK surface.
 
 ## Scope
 

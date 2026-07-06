@@ -1,9 +1,13 @@
 import pytest
+import agentops.config as agentops_config
 
 from agentops import (
     AgentOpsStatusAdapterError,
     adapt_provider_status,
     extract_provider_status,
+    configure,
+    get_current_trace_id,
+    observe_agent,
 )
 from agentops.trackers import SpanTracker, TraceTracker
 
@@ -25,6 +29,10 @@ class RecordingClient:
     def create_span(self, **payload: object) -> dict[str, object]:
         self.spans.append(payload)
         return {"id": "span-test"}
+
+
+def reset_agentops_config() -> None:
+    agentops_config._default_client = None
 
 
 def test_adapt_openai_statuses() -> None:
@@ -209,6 +217,87 @@ def test_span_tracker_can_use_trace_id_while_trace_is_open() -> None:
     assert client.spans[0]["provider"] == "openai"
     assert client.spans[0]["status"] == "success"
     assert client.spans[0]["raw_status"] == "completed"
+
+
+def test_observe_agent_raises_when_sdk_is_not_configured() -> None:
+    reset_agentops_config()
+
+    @observe_agent(agent_id="agent-test")
+    def run_agent(question: str) -> str:
+        return "done"
+
+    with pytest.raises(RuntimeError) as error:
+        run_agent("hello")
+
+    assert "AgentOps is not configured" in str(error.value)
+
+
+def test_configure_returns_a_client() -> None:
+    reset_agentops_config()
+
+    client = configure(base_url="http://127.0.0.1:8000")
+
+    assert client.base_url == "http://127.0.0.1:8000"
+
+
+def test_observe_agent_creates_and_updates_a_trace() -> None:
+    reset_agentops_config()
+    recording_client = RecordingClient()
+    agentops_config._default_client = recording_client
+
+    @observe_agent(agent_id="agent-test")
+    def run_agent(question: str) -> str:
+        return "final answer"
+
+    result = run_agent("hello")
+
+    assert result == "final answer"
+    assert len(recording_client.traces) == 2
+    assert recording_client.traces[0]["status"] == "in-progress"
+    assert recording_client.traces[0]["input_text"] == "args=('hello',)"
+    assert recording_client.traces[1]["status"] == "success"
+    assert recording_client.traces[1]["output_text"] == "final answer"
+
+
+def test_observe_agent_marks_trace_as_error_when_user_code_fails() -> None:
+    reset_agentops_config()
+    recording_client = RecordingClient()
+    agentops_config._default_client = recording_client
+
+    @observe_agent(agent_id="agent-test")
+    def run_agent(question: str) -> str:
+        raise RuntimeError("boom")
+
+    with pytest.raises(RuntimeError) as error:
+        run_agent("hello")
+
+    assert "boom" in str(error.value)
+    assert len(recording_client.traces) == 2
+    assert recording_client.traces[0]["status"] == "in-progress"
+    assert recording_client.traces[1]["status"] == "error"
+
+
+def test_get_current_trace_id_raises_outside_an_observed_run() -> None:
+    reset_agentops_config()
+
+    with pytest.raises(RuntimeError) as error:
+        get_current_trace_id()
+
+    assert "No active AgentOps trace" in str(error.value)
+
+
+def test_get_current_trace_id_returns_live_trace_id_inside_decorated_function() -> None:
+    reset_agentops_config()
+    recording_client = RecordingClient()
+    agentops_config._default_client = recording_client
+
+    @observe_agent(agent_id="agent-test")
+    def run_agent(question: str) -> str:
+        return get_current_trace_id()
+
+    trace_id = run_agent("hello")
+
+    assert trace_id == "trace-test"
 
 
 def test_extract_provider_status_routes_openai() -> None:

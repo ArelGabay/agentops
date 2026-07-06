@@ -4,7 +4,14 @@ import time
 import pytest
 import requests
 
-from agentops import AgentOpsClient, SpanTracker, TraceTracker, extract_provider_status
+from agentops import (
+    AgentOpsClient,
+    SpanTracker,
+    configure,
+    extract_provider_status,
+    get_current_trace_id,
+    observe_agent,
+)
 
 pytestmark = pytest.mark.live_provider
 
@@ -20,6 +27,162 @@ def get_trace_detail(base_url: str, trace_id: str) -> dict:
     response = requests.get(f"{base_url}/traces/{trace_id}", timeout=10)
     response.raise_for_status()
     return response.json()
+
+
+@observe_agent(
+    agent_id="agent-demo-1",
+    provider="openai",
+    raw_status_arg="raw_status",
+)
+def run_openai_live_trace(
+    prompt: str,
+    client: AgentOpsClient,
+    raw_status: str,
+    output_text: str,
+    trace_state: dict[str, str],
+) -> str:
+    trace_id = get_current_trace_id()
+    trace_state["trace_id"] = trace_id
+
+    with SpanTracker(
+        client=client,
+        trace_id=trace_id,
+        name="prompt-build",
+        span_type="workflow",
+        input_text="Build the final prompt for the provider call.",
+    ) as span:
+        time.sleep(0.01)
+        provider_prompt = prompt
+        span.set_output(provider_prompt)
+
+    with SpanTracker(
+        client=client,
+        trace_id=trace_id,
+        name="openai-response",
+        span_type="llm",
+        input_text=provider_prompt,
+        provider="openai",
+        raw_status=raw_status,
+    ) as span:
+        time.sleep(0.03)
+        span.set_output(output_text)
+
+    with SpanTracker(
+        client=client,
+        trace_id=trace_id,
+        name="response-format",
+        span_type="workflow",
+        input_text=output_text,
+    ) as span:
+        time.sleep(0.01)
+        final_output = output_text.strip()
+        span.set_output(final_output)
+
+    return final_output
+
+
+@observe_agent(
+    agent_id="agent-demo-1",
+    provider="anthropic",
+    raw_status_arg="raw_status",
+)
+def run_anthropic_live_trace(
+    prompt: str,
+    client: AgentOpsClient,
+    raw_status: str,
+    output_text: str,
+    trace_state: dict[str, str],
+) -> str:
+    trace_id = get_current_trace_id()
+    trace_state["trace_id"] = trace_id
+
+    with SpanTracker(
+        client=client,
+        trace_id=trace_id,
+        name="prompt-build",
+        span_type="workflow",
+        input_text="Build the final prompt for the provider call.",
+    ) as span:
+        time.sleep(0.01)
+        provider_prompt = prompt
+        span.set_output(provider_prompt)
+
+    with SpanTracker(
+        client=client,
+        trace_id=trace_id,
+        name="anthropic-response",
+        span_type="llm",
+        input_text=provider_prompt,
+        provider="anthropic",
+        raw_status=raw_status,
+    ) as span:
+        time.sleep(0.04)
+        span.set_output(output_text)
+
+    with SpanTracker(
+        client=client,
+        trace_id=trace_id,
+        name="response-format",
+        span_type="workflow",
+        input_text=output_text,
+    ) as span:
+        time.sleep(0.01)
+        final_output = output_text.strip()
+        span.set_output(final_output)
+
+    return final_output
+
+
+@observe_agent(
+    agent_id="agent-demo-1",
+    provider="gemini",
+    raw_status_arg="raw_status",
+)
+def run_gemini_live_trace(
+    prompt: str,
+    client: AgentOpsClient,
+    raw_status: str,
+    output_text: str,
+    trace_state: dict[str, str],
+) -> str:
+    trace_id = get_current_trace_id()
+    trace_state["trace_id"] = trace_id
+
+    with SpanTracker(
+        client=client,
+        trace_id=trace_id,
+        name="prompt-build",
+        span_type="workflow",
+        input_text="Build the final prompt for the provider call.",
+    ) as span:
+        time.sleep(0.01)
+        provider_prompt = prompt
+        span.set_output(provider_prompt)
+
+    with SpanTracker(
+        client=client,
+        trace_id=trace_id,
+        name="gemini-response",
+        span_type="llm",
+        input_text=provider_prompt,
+        provider="gemini",
+        raw_status=raw_status,
+    ) as span:
+        time.sleep(0.01)
+        span.set_output(output_text)
+
+    with SpanTracker(
+        client=client,
+        trace_id=trace_id,
+        name="response-format",
+        span_type="workflow",
+        input_text=output_text,
+    ) as span:
+        time.sleep(0.01)
+        final_output = output_text.strip()
+        span.set_output(final_output)
+
+    return final_output
 
 
 def test_openai_live_env_is_configured() -> None:
@@ -65,51 +228,18 @@ def test_openai_live_trace_span_and_evaluation() -> None:
         {"raw_status": response.status},
     )
 
-    with TraceTracker(
-        client=agentops_client,
-        agent_id="agent-demo-1",
-        input_text=prompt,
-        provider="openai",
-        raw_status=extracted["raw_status"],
-    ) as trace:
-        with SpanTracker(
-            client=agentops_client,
-            trace_id=trace.id or "",
-            name="prompt-build",
-            span_type="workflow",
-            input_text="Build the final prompt for the provider call.",
-        ) as span:
-            time.sleep(0.01)
-            provider_prompt = prompt
-            span.set_output(provider_prompt)
+    configure(base_url=agentops_client.base_url)
+    output_text = response.output_text
+    trace_state: dict[str, str] = {}
+    final_output = run_openai_live_trace(
+        prompt,
+        agentops_client,
+        extracted["raw_status"],
+        output_text,
+        trace_state,
+    )
 
-        with SpanTracker(
-            client=agentops_client,
-            trace_id=trace.id or "",
-            name="openai-response",
-            span_type="llm",
-            input_text=provider_prompt,
-            provider="openai",
-            raw_status=extracted["raw_status"],
-        ) as span:
-            time.sleep(0.03)
-            output_text = response.output_text
-            span.set_output(output_text)
-
-        with SpanTracker(
-            client=agentops_client,
-            trace_id=trace.id or "",
-            name="response-format",
-            span_type="workflow",
-            input_text=output_text,
-        ) as span:
-            time.sleep(0.01)
-            final_output = output_text.strip()
-            span.set_output(final_output)
-
-        trace.set_output(final_output)
-
-    trace_id = trace.id
+    trace_id = trace_state.get("trace_id")
     assert trace_id is not None
 
     evaluation_response = requests.post(
@@ -136,7 +266,7 @@ def test_openai_live_trace_span_and_evaluation() -> None:
     assert trace_detail["spans"][0]["name"] == "prompt-build"
     assert trace_detail["spans"][0]["status"] == "success"
     assert (trace_detail["spans"][0]["latency_ms"] or 0) >= 10
-    assert trace_detail["spans"][0]["output_text"] == provider_prompt
+    assert trace_detail["spans"][0]["output_text"] == prompt
 
     assert trace_detail["spans"][1]["name"] == "openai-response"
     assert trace_detail["spans"][1]["provider"] == "openai"
@@ -183,50 +313,17 @@ def test_anthropic_live_trace_span_and_evaluation() -> None:
         if getattr(block, "type", None) == "text":
             output_text += block.text
 
-    with TraceTracker(
-        client=agentops_client,
-        agent_id="agent-demo-1",
-        input_text=prompt,
-        provider="anthropic",
-        raw_status=extracted["raw_status"],
-    ) as trace:
-        with SpanTracker(
-            client=agentops_client,
-            trace_id=trace.id or "",
-            name="prompt-build",
-            span_type="workflow",
-            input_text="Build the final prompt for the provider call.",
-        ) as span:
-            time.sleep(0.01)
-            provider_prompt = prompt
-            span.set_output(provider_prompt)
+    configure(base_url=agentops_client.base_url)
+    trace_state: dict[str, str] = {}
+    final_output = run_anthropic_live_trace(
+        prompt,
+        agentops_client,
+        extracted["raw_status"],
+        output_text,
+        trace_state,
+    )
 
-        with SpanTracker(
-            client=agentops_client,
-            trace_id=trace.id or "",
-            name="anthropic-response",
-            span_type="llm",
-            input_text=provider_prompt,
-            provider="anthropic",
-            raw_status=extracted["raw_status"],
-        ) as span:
-            time.sleep(0.04)
-            span.set_output(output_text)
-
-        with SpanTracker(
-            client=agentops_client,
-            trace_id=trace.id or "",
-            name="response-format",
-            span_type="workflow",
-            input_text=output_text,
-        ) as span:
-            time.sleep(0.01)
-            final_output = output_text.strip()
-            span.set_output(final_output)
-
-        trace.set_output(final_output)
-
-    trace_id = trace.id
+    trace_id = trace_state.get("trace_id")
     assert trace_id is not None
 
     evaluation_response = requests.post(
@@ -253,7 +350,7 @@ def test_anthropic_live_trace_span_and_evaluation() -> None:
     assert trace_detail["spans"][0]["name"] == "prompt-build"
     assert trace_detail["spans"][0]["status"] == "success"
     assert (trace_detail["spans"][0]["latency_ms"] or 0) >= 10
-    assert trace_detail["spans"][0]["output_text"] == provider_prompt
+    assert trace_detail["spans"][0]["output_text"] == prompt
 
     assert trace_detail["spans"][1]["name"] == "anthropic-response"
     assert trace_detail["spans"][1]["provider"] == "anthropic"
@@ -300,50 +397,17 @@ def test_gemini_live_trace_span_and_evaluation() -> None:
 
     output_text = response.text
 
-    with TraceTracker(
-        client=agentops_client,
-        agent_id="agent-demo-1",
-        input_text=prompt,
-        provider="gemini",
-        raw_status=extracted["raw_status"],
-    ) as trace:
-        with SpanTracker(
-            client=agentops_client,
-            trace_id=trace.id or "",
-            name="prompt-build",
-            span_type="workflow",
-            input_text="Build the final prompt for the provider call.",
-        ) as span:
-            time.sleep(0.01)
-            provider_prompt = prompt
-            span.set_output(provider_prompt)
+    configure(base_url=agentops_client.base_url)
+    trace_state: dict[str, str] = {}
+    final_output = run_gemini_live_trace(
+        prompt,
+        agentops_client,
+        extracted["raw_status"],
+        output_text,
+        trace_state,
+    )
 
-        with SpanTracker(
-            client=agentops_client,
-            trace_id=trace.id or "",
-            name="gemini-response",
-            span_type="llm",
-            input_text=provider_prompt,
-            provider="gemini",
-            raw_status=extracted["raw_status"],
-        ) as span:
-            time.sleep(0.01)
-            span.set_output(output_text)
-
-        with SpanTracker(
-            client=agentops_client,
-            trace_id=trace.id or "",
-            name="response-format",
-            span_type="workflow",
-            input_text=output_text,
-        ) as span:
-            time.sleep(0.01)
-            final_output = output_text.strip()
-            span.set_output(final_output)
-
-        trace.set_output(final_output)
-
-    trace_id = trace.id
+    trace_id = trace_state.get("trace_id")
     assert trace_id is not None
 
     evaluation_response = requests.post(
@@ -370,7 +434,7 @@ def test_gemini_live_trace_span_and_evaluation() -> None:
     assert trace_detail["spans"][0]["name"] == "prompt-build"
     assert trace_detail["spans"][0]["status"] == "success"
     assert (trace_detail["spans"][0]["latency_ms"] or 0) >= 10
-    assert trace_detail["spans"][0]["output_text"] == provider_prompt
+    assert trace_detail["spans"][0]["output_text"] == prompt
 
     assert trace_detail["spans"][1]["name"] == "gemini-response"
     assert trace_detail["spans"][1]["provider"] == "gemini"
