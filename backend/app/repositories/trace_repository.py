@@ -31,7 +31,9 @@ def update_trace(db: Session, trace: Trace, trace_data: TraceUpdate) -> Trace:
 def list_traces(db: Session, limit: int = 25) -> list[Trace]:
     return (
         db.query(Trace)
-        .order_by(Trace.created_at.desc())
+        # The traces page should show the most recently executed traces first,
+        # not just the rows that happened to be inserted most recently.
+        .order_by(Trace.started_at.desc(), Trace.created_at.desc())
         .limit(limit)
         .all()
     )

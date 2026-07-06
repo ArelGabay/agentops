@@ -109,21 +109,45 @@ V2 is not a public self-hosting guide or enterprise platform. Hosted deployment,
 
 These screenshots are captured from the current running app with backend-backed data.
 
-| Dashboard | Traces |
-| --- | --- |
-| ![AgentOps dashboard showing trace metrics, charts, status counts, and top agents](docs/screenshots/dashboard.png) | ![AgentOps traces table showing real trace rows, filters, status, latency, and costs](docs/screenshots/traces.png) |
+<p>
+  <strong>Dashboard</strong><br />
+  <img src="docs/screenshots/dashboard.png" alt="AgentOps dashboard showing trace metrics, charts, status counts, and top agents" width="900" />
+</p>
 
-| Agents | Trace Details |
-| --- | --- |
-| ![AgentOps agents page showing backend-backed agent summaries, success rates, latency, and activity](docs/screenshots/agents.png) | ![AgentOps trace details page showing a real trace, spans, provider metadata, raw status, evaluations, and attributes](docs/screenshots/trace-details.png) |
+<p>
+  <strong>Traces</strong><br />
+  <img src="docs/screenshots/traces.png" alt="AgentOps traces table showing real trace rows, filters, status, latency, and costs" width="900" />
+</p>
 
-| Tools | Evaluations |
-| --- | --- |
-| ![AgentOps tools page showing the current read-only tool observability scope](docs/screenshots/tools.png) | ![AgentOps evaluations page showing real evaluation metrics and honest unsupported analytics empty states](docs/screenshots/evaluations.png) |
+<p>
+  <strong>Agents</strong><br />
+  <img src="docs/screenshots/agents.png" alt="AgentOps agents page showing backend-backed agent summaries, success rates, latency, and activity" width="900" />
+</p>
 
-| Integrations | Settings |
-| --- | --- |
-| ![AgentOps integrations page showing backend-backed capability state and honest unavailable setup areas](docs/screenshots/integrations.png) | ![AgentOps settings page showing persisted workspace preferences and product configuration](docs/screenshots/settings.png) |
+<p>
+  <strong>Trace Details</strong><br />
+  <img src="docs/screenshots/trace-details.png" alt="AgentOps trace details page showing a real trace, spans, provider metadata, raw status, evaluations, and attributes" width="900" />
+</p>
+
+<p>
+  <strong>Evaluations</strong><br />
+  <img src="docs/screenshots/evaluations.png" alt="AgentOps evaluations page showing real evaluation metrics and honest unsupported analytics empty states" width="900" />
+</p>
+
+<p>
+  <strong>Tools</strong><br />
+  <img src="docs/screenshots/tools.png" alt="AgentOps tools page showing the current read-only tool observability scope" width="900" />
+</p>
+
+<p>
+  <strong>Integrations</strong><br />
+  <img src="docs/screenshots/integrations.png" alt="AgentOps integrations page showing backend-backed capability state and honest unavailable setup areas" width="900" />
+</p>
+
+<p>
+  <strong>Settings</strong><br />
+  <img src="docs/screenshots/settings.png" alt="AgentOps settings page showing persisted workspace preferences and product configuration" width="900" />
+</p>
 
 ## MVP Scope
 
