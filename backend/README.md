@@ -80,6 +80,7 @@ Create a trace with `POST /traces`.
 The request must reference an existing `agent_id` from the `agents` table.
 
 Known provider-style aliases such as `completed`, `failed`, `pending`, `queued`, and `cancelled` are normalized into the API's internal status set. When an alias is used, the response also includes `raw_status` with the original incoming value.
+If the caller already knows the upstream provider, it can also include `provider` so the trace details view can show whether the run came from OpenAI, Anthropic, Gemini, or another integration.
 
 ```bash
 curl -X POST http://127.0.0.1:8000/traces \
@@ -99,6 +100,22 @@ curl -X POST http://127.0.0.1:8000/traces \
 
 The response returns the created trace, including its generated `id`, `created_at` timestamp, normalized `status`, and `raw_status` when the original provider value differs.
 
+Update an existing trace with `PATCH /traces/<trace-id>`.
+
+This is used by the SDK to start a trace first, create spans while work is still running, and then finalize the parent trace afterward.
+
+```bash
+curl -X PATCH http://127.0.0.1:8000/traces/<trace-id> \
+  -H "Content-Type: application/json" \
+  -d '{
+    "status": "success",
+    "raw_status": "completed",
+    "output_text": "Your order has been delivered.",
+    "latency_ms": 1420,
+    "ended_at": "2026-05-21T12:00:01Z"
+  }'
+```
+
 ## Span Ingestion
 
 Create a span with `POST /spans`.
@@ -106,6 +123,7 @@ Create a span with `POST /spans`.
 The request must reference an existing `trace_id` from the `traces` table.
 
 Span ingestion follows the same status behavior as traces: common provider aliases are normalized, while the original incoming value is preserved in `raw_status`.
+Spans can also include `provider` so provider-specific steps remain visible in trace details.
 
 ```bash
 curl -X POST http://127.0.0.1:8000/spans \
@@ -239,6 +257,41 @@ Created evaluation: <evaluation-id>
 ```
 
 LangChain support is optional and must be installed separately in the application that uses it. The integration lives at `agentops.integrations.langchain` and keeps the SDK focused on observing and reporting telemetry rather than orchestrating agents.
+
+## Live Provider Verification
+
+AgentOps includes manual live smoke tests for real OpenAI, Anthropic, and Gemini calls.
+
+These checks are intentionally env-gated and stay out of normal CI.
+
+Before running them:
+
+```bash
+source .venv/bin/activate
+pip install openai anthropic google-genai
+cp .env.example .env
+```
+
+Fill these optional values in `.env`:
+
+- `AGENTOPS_BASE_URL`
+- `OPENAI_API_KEY`
+- `OPENAI_MODEL`
+- `ANTHROPIC_API_KEY`
+- `ANTHROPIC_MODEL`
+- `GEMINI_API_KEY`
+- `GEMINI_MODEL`
+
+Then load the env file and run only the live smoke suite:
+
+```bash
+set -a
+source .env
+set +a
+pytest -m live_provider -s
+```
+
+The live tests make one real low-cost provider call per enabled provider, store a trace, store multiple spans, add an evaluation, and verify that `provider`, normalized `status`, and original `raw_status` are all preserved correctly.
 
 ## Database Setup
 

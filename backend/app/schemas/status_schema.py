@@ -28,13 +28,27 @@ def normalize_status_value(value: str) -> str:
 def normalize_status_payload(data: Any) -> Any:
     if not isinstance(data, dict):
         return data
-    
-    raw_status = data.get("status")
-    if not isinstance(raw_status, str):
+
+    incoming_status = data.get("status")
+    if not isinstance(incoming_status, str):
         return data
-    
+
+    normalized_status = normalize_status_value(incoming_status)
+
+    if data.get("raw_status") is not None:
+        return {
+            **data,
+            "status": normalized_status,
+        }
+
+    if normalized_status != incoming_status:
+        return {
+            **data,
+            "status": normalized_status,
+            "raw_status": incoming_status,
+        }
+
     return {
         **data,
-        "status": normalize_status_value(raw_status),
-        "raw_status": raw_status,
+        "status": normalized_status,
     }

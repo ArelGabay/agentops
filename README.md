@@ -23,6 +23,7 @@ Completed:
 - Typed frontend API services and React Query hooks for backend-backed data
 - Dashboard aggregation endpoint with summary metrics, status counts, top agents, recent traces, and time-series data
 - Local editable Python SDK package with trace/span helpers and optional LangChain callback integration
+- Manual live-provider smoke tests for OpenAI, Anthropic, and Gemini through the real SDK flow
 - Backend API tests and GitHub Actions CI for backend/frontend verification
 - Real screenshots and mockups for portfolio presentation
 - V1 local demo guide for recruiter-friendly setup and review
@@ -157,6 +158,7 @@ These screenshots are captured from the current running app with backend-backed 
 - Telemetry submission to the backend API
 - Local demo script
 - Optional LangChain callback integration
+- Manual live-provider verification for OpenAI, Anthropic, and Gemini
 
 ## Tech Stack
 
@@ -519,16 +521,16 @@ V2 is on track when the app feels complete in its current scope, the SDK and bac
 - [x] Provider-specific status adapters for OpenAI, Claude, and Gemini
 - [x] Portfolio case study write-up
 - [x] Selective explanatory comments for complex code paths
-- [ ] Live provider verification for OpenAI, Claude, and Gemini
+- [x] Live provider verification for OpenAI, Claude, and Gemini
 - [ ] **V2 release hardening and sign-off**
 
 ## Next Milestone
 
-The next engineering milestone is live provider verification for OpenAI, Claude, and Gemini:
+The next engineering milestone is V2 release hardening and sign-off:
 
-- verify real OpenAI, Claude, and Gemini responses through manual SDK-backed smoke tests
-- confirm raw provider status and normalized AgentOps status are both stored correctly
-- keep this verification env-gated and out of normal CI
+- do one final end-to-end verification pass across backend, frontend, and SDK flows
+- tighten any last README, release-guide, or UI polish gaps that affect reviewer experience
+- confirm the V2 scope feels complete before cutting the release
 
 ## Project Philosophy
 

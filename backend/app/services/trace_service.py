@@ -3,13 +3,14 @@ from sqlalchemy.orm import Session
 from app.models import Evaluation, Span, Trace
 from app.repositories import (
     create_trace,
+    update_trace,
     get_agent_by_id,
     get_trace_by_id,
     list_evaluations_by_trace_id,
     list_spans_by_trace_id,
     list_traces,
 )
-from app.schemas import TraceCreate
+from app.schemas import TraceCreate, TraceUpdate
 from app.services.errors import ResourceNotFoundError
 
 # This service handles trace-related backend workflows.
@@ -25,6 +26,15 @@ def ingest_trace(db: Session, trace_data: TraceCreate) -> Trace:
         raise ResourceNotFoundError("Agent not found")
 
     return create_trace(db, trace_data)
+
+
+def finalize_trace(db: Session, trace_id: str, trace_data: TraceUpdate) -> Trace:
+    trace = get_trace_by_id(db, trace_id)
+
+    if trace is None:
+        raise ResourceNotFoundError("Trace not found")
+
+    return update_trace(db, trace, trace_data)
 
 
 def get_recent_traces(db: Session, limit: int = 25) -> list[Trace]:

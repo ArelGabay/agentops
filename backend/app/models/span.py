@@ -17,6 +17,7 @@ class Span(Base):
 
     name: Mapped[str] = mapped_column(String(255), nullable=False)
     span_type: Mapped[str] = mapped_column(String(50), nullable=False)
+    provider: Mapped[str | None] = mapped_column(String(50), nullable=True)
     status: Mapped[str] = mapped_column(String(50), nullable=False)
     raw_status = Column(String, nullable=True)
     input_text: Mapped[str | None] = mapped_column(Text, nullable=True)

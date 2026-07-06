@@ -12,6 +12,7 @@ class SpanCreate(BaseModel):
     trace_id: str
     name: str
     span_type: str
+    provider: str | None = None
     status: Literal["success", "error", "timeout", "canceled", "in-progress"]
     raw_status: str | None = None
     started_at: datetime
@@ -32,6 +33,7 @@ class SpanResponse(BaseModel):
     trace_id: str
     name: str
     span_type: str
+    provider: str | None = None
     status: str
     raw_status: str | None = None
     started_at: datetime
@@ -50,6 +52,7 @@ class SpanReadResponse(BaseModel):
     trace_id: str
     name: str
     span_type: str
+    provider: str | None = None
     status: str
     raw_status: str | None = None
     started_at: datetime

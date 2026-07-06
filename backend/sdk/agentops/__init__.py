@@ -10,6 +10,7 @@ from agentops.errors import (
     AgentOpsStatusAdapterError,
 )
 from agentops.status_adapters import adapt_provider_status
+from agentops.provider_extractors import extract_provider_status
 
 __all__ = [
     "AgentOpsClient",
@@ -20,4 +21,5 @@ __all__ = [
     "AgentOpsRequestError",
     "AgentOpsStatusAdapterError",
     "adapt_provider_status",
+    "extract_provider_status",
 ]

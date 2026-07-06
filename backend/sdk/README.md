@@ -34,8 +34,10 @@ print(trace.id)
 In this example:
 
 - `AgentOpsClient` sends data to the backend API
-- `TraceTracker` opens and closes a trace around one unit of agent work
+- `TraceTracker` creates the trace when the block opens and finalizes it when the block closes
 - the agent application still owns the actual model call or workflow logic
+
+Because the trace now exists immediately, nested `SpanTracker` blocks can attach to the live trace id while the agent is still running.
 
 ## Error Handling
 
@@ -99,6 +101,37 @@ response = chain.invoke(
 ```
 
 If LangChain is not installed, the callback raises a clear `ImportError` explaining that LangChain must be installed separately.
+
+## Live Provider Verification
+
+The SDK also supports manual live smoke tests against real provider SDKs.
+
+This path is for local verification only. It is not part of normal CI and it does not require the SDK itself to install provider packages by default.
+
+From `backend/`:
+
+```bash
+source .venv/bin/activate
+pip install openai anthropic google-genai
+cp .env.example .env
+```
+
+Add the provider keys and model names you want to use, then run:
+
+```bash
+set -a
+source .env
+set +a
+pytest -m live_provider -s
+```
+
+The live smoke tests verify that the SDK can:
+
+- make a real provider call
+- create a trace before nested spans begin
+- store provider-aware `raw_status`
+- store normalized AgentOps `status`
+- preserve the provider name on trace and span records
 
 ## Scope
 

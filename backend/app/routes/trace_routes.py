@@ -5,12 +5,14 @@ from sqlalchemy.orm import Session
 
 from app.controllers import (
     create_trace_controller,
+    update_trace_controller,
     get_trace_detail_controller,
     list_traces_controller,
 )
 from app.database import get_db_session
 from app.schemas import (
     TraceCreate,
+    TraceUpdate,
     TraceDetailResponse,
     TraceListResponse,
     TraceResponse,
@@ -48,3 +50,12 @@ def create_trace(
     db: Session = Depends(get_db_session),
 ) -> TraceResponse:
     return create_trace_controller(db, trace_data)
+
+
+@router.patch("/{trace_id}", response_model=TraceResponse)
+def update_trace(
+    trace_id: str,
+    trace_data: TraceUpdate,
+    db: Session = Depends(get_db_session),
+) -> TraceResponse:
+    return update_trace_controller(db, trace_id, trace_data)

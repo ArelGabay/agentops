@@ -8,6 +8,7 @@ from app.controllers.evaluation_controller import (
 from app.controllers.span_controller import create_span_controller
 from app.controllers.trace_controller import (
     create_trace_controller,
+    update_trace_controller,
     list_traces_controller,
     get_trace_detail_controller,
 )
@@ -24,6 +25,7 @@ __all__ = [
     "list_evaluations_controller",
     "create_span_controller",
     "create_trace_controller",
+    "update_trace_controller",
     "get_trace_detail_controller",
     "list_traces_controller",
     "get_dashboard_summary_controller",
