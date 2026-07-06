@@ -1,4 +1,4 @@
-# AgentOps Local Review Guide
+# AgentOps V2 Local Review Guide
 
 AgentOps is a full-stack observability platform for AI agents.
 
@@ -26,9 +26,9 @@ If you want the high-level product story and engineering decisions before runnin
 
 ---
 
-## What Is Included In The Current Review Build
+## What Is Included In V2
 
-This local review build includes:
+The V2 local review build includes:
 
 - FastAPI backend with MVC structure
 - PostgreSQL database through Docker Compose
@@ -49,7 +49,7 @@ This local review build includes:
 
 ---
 
-## Prerequisites
+## V2 Prerequisites
 
 Before running the project, install:
 
@@ -60,13 +60,13 @@ Before running the project, install:
 
 ---
 
-## Quick Start
+## V2 Quick Start
 
 Use two terminals.
 
 ---
 
-## Terminal 1: Backend
+## Terminal 1: V2 Backend
 
 From the repository root:
 
@@ -106,7 +106,7 @@ Expected response:
 
 ---
 
-## Terminal 2: Frontend
+## Terminal 2: V2 Frontend
 
 From the repository root:
 
@@ -126,7 +126,7 @@ Open that URL in the browser.
 
 ---
 
-## Pages To Review
+## V2 Pages To Review
 
 After the backend and frontend are running, review these pages.
 
@@ -286,7 +286,7 @@ The settings page shows:
 
 ---
 
-## Optional SDK Demo
+## Optional V2 SDK Demo
 
 The SDK is how an application sends telemetry into AgentOps.
 
@@ -318,7 +318,7 @@ The new SDK-created telemetry should be available through the backend and visibl
 
 ---
 
-## Optional Verification Commands
+## Optional V2 Verification Commands
 
 Backend checks:
 
@@ -335,12 +335,13 @@ Frontend checks:
 cd frontend
 npm run build
 npm run lint
+npm run test
 ```
 
 Expected backend test result shape:
 
 ```txt
-51 passed
+51 passed, live-provider tests skipped unless provider keys are configured
 ```
 
 Optional live-provider verification:
@@ -359,7 +360,7 @@ These checks are optional and require your own provider API keys in `backend/.en
 
 ---
 
-## API Endpoints Used By The Review Flow
+## V2 API Endpoints Used By The Review Flow
 
 Important endpoints:
 
@@ -378,7 +379,7 @@ GET  /settings/summary
 
 ---
 
-## Current Scope Boundaries
+## V2 Scope Boundaries
 
 AgentOps intentionally does not include:
 

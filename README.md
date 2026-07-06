@@ -39,11 +39,11 @@ Not built yet:
 - Hosted SaaS productization
 - Advanced SDK behavior such as batching, retries, OpenTelemetry, or multi-framework integrations
 
-## Local Review
+## V2 Local Review
 
-The easiest way to review the current project is to use the local review guide:
+The easiest way to review AgentOps V2 is to use the local review guide:
 
-[AgentOps Local Review Guide](docs/release.md)
+[AgentOps V2 Local Review Guide](docs/release.md)
 
 If you want the product story and engineering decisions before running the app, start here:
 
@@ -74,11 +74,11 @@ AgentOps provides a dashboard for AI agent observability, including:
 
 The product direction is dark-mode-first, SaaS-like, and inspired by tools such as Datadog, Grafana, Linear, Vercel, and Stripe dashboards.
 
-## V2 Direction
+## V2 Release Scope
 
-V2 will focus on making AgentOps deeper, more reliable, and more product-like while keeping the project focused.
+V2 makes AgentOps deeper, more reliable, and more product-like while keeping the project focused.
 
-The next version should improve:
+The completed V2 release includes:
 
 - product surface completeness
 - trace debugging depth
@@ -90,9 +90,9 @@ The next version should improve:
 - frontend data-state tests
 - evaluation and trace analytics
 - API and SDK documentation
-- release notes and project maintenance
+- release hardening and project maintenance
 
-V2 is not planned as a public self-hosting guide or enterprise platform. Hosted deployment, authentication, billing, RBAC, OpenTelemetry, and large-scale infrastructure remain future productization work.
+V2 is not a public self-hosting guide or enterprise platform. Hosted deployment, authentication, billing, RBAC, OpenTelemetry, and large-scale infrastructure remain future productization work.
 
 ## Product Screenshots
 
@@ -222,7 +222,7 @@ frontend/
     styles/       shared style assets
 ```
 
-## Frontend Setup
+## V2 Frontend Setup
 
 From the repository root:
 
@@ -247,7 +247,7 @@ npm run lint
 npm run test
 ```
 
-## Backend Setup
+## V2 Backend Setup
 
 From the repository root:
 
@@ -401,7 +401,7 @@ python -m app.utils.seed_demo_data --trace-limit 3 --reset
 python -m app.utils.seed_demo_data --base-time 2026-07-01T12:00:00+00:00 --dry-run
 ```
 
-## SDK Demo
+## V2 SDK Demo
 
 The local SDK lives under `backend/sdk/agentops`.
 
@@ -475,11 +475,11 @@ These mockups are the primary design reference for layout, spacing, component pa
 
 ## Current Version Goal
 
-The current working version is V2.
+The current released version is V2.
 
-V2 should feel complete, intentional, and recruiter-ready without pretending to be a fully commercial SaaS platform yet.
+V2 is complete, intentional, and recruiter-ready without pretending to be a fully commercial SaaS platform yet.
 
-The goal of V2 is to:
+The V2 goal was to:
 
 - make every visible product surface feel real and honest
 - deepen debugging and observability workflows
@@ -487,7 +487,7 @@ The goal of V2 is to:
 - strengthen documentation and portfolio presentation
 - finish with a clear release milestone instead of an endless feature stream
 
-V2 is on track when the app feels complete in its current scope, the SDK and backend workflows are dependable, and the remaining future ideas clearly belong to V3 rather than “unfinished V2.”
+V2 is complete because the app feels finished in its current scope, the SDK and backend workflows are dependable, and the remaining future ideas clearly belong after V2 rather than as unfinished V2 work.
 
 ## V2 Milestones
 
@@ -535,18 +535,7 @@ The project prioritizes:
 
 The goal is to make AgentOps deeper and more realistic over time without adding complexity just to look advanced.
 
-Near-term V2 work should improve:
-
-- trace debugging depth
-- editable real settings
-- SDK developer experience
-- backend validation
-- demo data safety
-- accessibility
-- testing
-- documentation
-
-AgentOps intentionally avoids premature enterprise complexity until the product needs it.
+Post-V2 work will be planned separately. AgentOps intentionally avoids premature enterprise complexity until the product needs it.
 
 Out of scope for the near term:
 

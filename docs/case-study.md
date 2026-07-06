@@ -155,8 +155,7 @@ Because the project is recruiter-facing, the local experience matters almost as 
 That is why AgentOps includes:
 
 - seeded demo data
-- a stable V1 tag
-- a release guide
+- a completed V2 local review guide
 - screenshots
 - CI verification
 
@@ -191,16 +190,15 @@ That includes:
 
 V2 is not trying to become a hosted commercial platform yet. Authentication, billing, advanced SDK delivery guarantees, and deployment productization remain future work.
 
-## What Comes After V2
+## After V2
 
-After V2, the most natural next step is not simply “more pages.” It is deeper product maturity.
+The next step after V2 should be planned deliberately, not added as an automatic checklist.
 
-Likely future directions include:
+Strong future directions could include:
 
-- release hardening and final V2 polish
 - richer provider-specific integrations
 - broader SDK instrumentation paths
 - stronger multi-project and authentication boundaries
 - eventual hosted product considerations if the project evolves beyond portfolio scope
 
-The important point is that those future steps build on a solid product foundation rather than patching an unfinished one.
+The important point is that future work should build on a completed V2 foundation rather than patching an unfinished release.

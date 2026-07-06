@@ -1,6 +1,6 @@
-# AgentOps Backend
+# AgentOps V2 Backend
 
-FastAPI backend for the AgentOps observability platform.
+FastAPI backend for the AgentOps V2 observability platform.
 
 This backend is responsible for:
 
@@ -9,7 +9,7 @@ This backend is responsible for:
 - serving summary and detail read APIs for the frontend
 - exposing settings and capability state used by the product UI
 
-## Local Setup
+## V2 Local Backend Setup
 
 From the `backend/` directory:
 
@@ -48,7 +48,11 @@ Get dashboard metrics, status counts, top agents, recent traces, and daily time-
 curl http://127.0.0.1:8000/dashboard/summary
 ```
 
-The dashboard summary currently aggregates the last 7 days of trace data.
+By default, the dashboard summary uses the 7 day V2 view. It also accepts `range=30d` and `range=90d`.
+
+```bash
+curl "http://127.0.0.1:8000/dashboard/summary?range=30d"
+```
 
 ## Settings APIs
 
@@ -223,7 +227,7 @@ python -m app.utils.seed_demo_data --trace-limit 3 --reset
 python -m app.utils.seed_demo_data --base-time 2026-07-01T12:00:00+00:00 --dry-run
 ```
 
-## SDK Demo
+## V2 SDK Demo
 
 The local Python SDK lives under `sdk/agentops`.
 

@@ -1,8 +1,8 @@
-# AgentOps SDK
+# AgentOps V2 SDK
 
-Lightweight local Python SDK for sending traces, spans, and evaluations to the AgentOps backend.
+Lightweight local Python SDK for sending traces, spans, and evaluations to the AgentOps V2 backend.
 
-## Local Development Install
+## V2 Local Development Install
 
 From `backend/sdk`:
 
