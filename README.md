@@ -548,44 +548,7 @@ These mockups are the primary design reference for layout, spacing, component pa
 
 The current released version is V2.
 
-V2 is complete, intentional, and recruiter-ready without pretending to be a fully commercial SaaS platform yet.
-
-The V2 goal was to:
-
-- make every visible product surface feel real and honest
-- deepen debugging and observability workflows
-- improve reliability through stronger tests and validation
-- strengthen documentation and portfolio presentation
-- finish with a clear release milestone instead of an endless feature stream
-
-V2 is complete because the app feels finished in its current scope, the SDK and backend workflows are dependable, and the remaining future ideas clearly belong after V2 rather than as unfinished V2 work.
-
-## V2 Milestones
-
-- [x] Product surface cleanup and navigation honesty
-- [x] Trace detail tabs for input, output, and attributes
-- [x] Settings persistence and editable workspace preferences
-- [x] SDK error reporting and developer-friendly ingestion failures
-- [x] Backend ingestion validation and status normalization
-- [x] Demo data reset safeguards and seed customization
-- [x] Frontend accessibility and keyboard navigation pass
-- [x] Test coverage expansion for frontend data states
-- [x] Trace and evaluation analytics improvements
-- [x] Agents page read-only overview
-- [x] Read-only tools and integrations overview
-- [x] Settings API tests and validation coverage
-- [x] API and SDK documentation polish
-- [x] Provider-aware raw status capture and mapping
-- [x] Dashboard time-range filters and comparisons
-- [x] Provider-specific status adapters for OpenAI, Claude, and Gemini
-- [x] Portfolio case study write-up
-- [x] Selective explanatory comments for complex code paths
-- [x] Live provider verification for OpenAI, Claude, and Gemini
-- [x] **V2 release hardening and sign-off**
-
-## Release State
-
-V2 is complete.
+V2 is complete, and the roadmap now moves forward under V3.
 
 ## V3 Goal
 
