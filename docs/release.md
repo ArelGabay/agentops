@@ -1,4 +1,4 @@
-# AgentOps V1 Local Demo Guide
+# AgentOps Local Review Guide
 
 AgentOps is a full-stack observability platform for AI agents.
 
@@ -12,7 +12,7 @@ It helps developers collect and inspect:
 - evaluation scores
 - errors and execution status
 
-The V1 demo runs locally and shows the full telemetry loop:
+The current local review flow runs against the V2 project surface and shows the full telemetry loop:
 
 ```txt
 AI workflow runs -> SDK reports telemetry -> backend stores it -> frontend displays it
@@ -26,11 +26,11 @@ If you want the high-level product story and engineering decisions before runnin
 
 ---
 
-## Stable V1 Version
+## Stable V1 Snapshot
 
-AgentOps V1 is intended to be available as a stable GitHub release.
+AgentOps V1 remains available as a stable GitHub release.
 
-After the V1 release is tagged, the safest way to review the exact V1 project is:
+If you want to review the exact historical V1 project, use:
 
 ```bash
 git clone https://github.com/ArelGabay/agentops.git
@@ -44,13 +44,13 @@ You can also download the V1 source code from the GitHub Releases page:
 https://github.com/ArelGabay/agentops/releases
 ```
 
-This keeps the V1 demo stable even as new development continues on `main`.
+This keeps the V1 snapshot stable while `main` now reflects the completed V2 product.
 
 ---
 
-## What Is Included In V1
+## What Is Included In The Current Review Build
 
-This local demo includes:
+This local review build includes:
 
 - FastAPI backend with MVC structure
 - PostgreSQL database through Docker Compose
@@ -59,14 +59,15 @@ This local demo includes:
 - Agents page with backend-backed summary data
 - Tools page with honest read-only product framing
 - Traces table with search and filters
-- Trace details page with spans
+- Trace details page with spans, provider names, and raw statuses
 - Evaluations page with real backend data
 - Integrations page with backend-backed capability state
 - Settings page with persisted workspace preferences
-- Lightweight Python SDK
+- Lightweight Python SDK with early trace creation and nested span support
 - Optional LangChain callback integration
 - Backend API tests
 - GitHub Actions CI
+- Optional live-provider smoke tests for OpenAI, Anthropic, and Gemini
 
 ---
 
@@ -222,8 +223,9 @@ The trace details page shows:
 - token usage
 - cost
 - spans table
+- provider names and raw provider statuses where available
 - selected span details
-- honest empty states for unsupported V1 data
+- honest empty states for unsupported data
 
 ---
 
@@ -360,14 +362,28 @@ npm run lint
 Expected backend test result shape:
 
 ```txt
-31 passed
+51 passed
 ```
+
+Optional live-provider verification:
+
+```bash
+cd backend
+source .venv/bin/activate
+pip install openai anthropic google-genai
+set -a
+source .env
+set +a
+pytest -m live_provider -s
+```
+
+These checks are optional and require your own provider API keys in `backend/.env`.
 
 ---
 
-## API Endpoints Used By The Demo
+## API Endpoints Used By The Review Flow
 
-Important V1 endpoints:
+Important endpoints:
 
 ```txt
 GET  /health
@@ -375,6 +391,7 @@ GET  /dashboard/summary
 GET  /traces
 GET  /traces/{trace_id}
 POST /traces
+PATCH /traces/{trace_id}
 POST /spans
 GET  /evaluations
 POST /evaluations
@@ -383,9 +400,9 @@ GET  /settings/summary
 
 ---
 
-## Known V1 Scope
+## Current Scope Boundaries
 
-AgentOps V1 intentionally does not include:
+AgentOps intentionally does not include:
 
 - authentication
 - hosted production deployment
@@ -397,4 +414,4 @@ AgentOps V1 intentionally does not include:
 - advanced alerting
 - advanced evaluation analytics
 
-These are future roadmap items. V1 is focused on the core observability loop: ingest telemetry, store it, and make it visible in the UI.
+These remain future roadmap items. The current release is focused on a polished local observability loop: ingest telemetry, store it, and make it visible in the UI.

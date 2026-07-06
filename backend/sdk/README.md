@@ -133,6 +133,8 @@ The live smoke tests verify that the SDK can:
 - store normalized AgentOps `status`
 - preserve the provider name on trace and span records
 
+This is the release-quality verification path for the completed V2 SDK surface.
+
 ## Scope
 
 The SDK observes and reports telemetry. It does not run agents, orchestrate workflows, retry failed requests, batch events, or replace an AI framework.

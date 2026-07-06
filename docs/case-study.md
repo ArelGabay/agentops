@@ -124,6 +124,7 @@ It supports:
 - API submission
 - optional LangChain integration
 - provider-aware status adapters for major providers
+- live verification against real OpenAI, Anthropic, and Gemini calls
 
 It does not yet try to solve batching, retries, offline queues, OpenTelemetry, or broad automatic instrumentation. That tradeoff keeps the SDK understandable while still showing strong product direction.
 
@@ -186,6 +187,7 @@ That includes:
 - a cleaner and more honest frontend surface
 - better debugging depth
 - improved documentation and portfolio presentation
+- real provider-backed verification for the main SDK ingestion path
 
 V2 is not trying to become a hosted commercial platform yet. Authentication, billing, advanced SDK delivery guarantees, and deployment productization remain future work.
 

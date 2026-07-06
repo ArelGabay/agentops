@@ -293,6 +293,8 @@ pytest -m live_provider -s
 
 The live tests make one real low-cost provider call per enabled provider, store a trace, store multiple spans, add an evaluation, and verify that `provider`, normalized `status`, and original `raw_status` are all preserved correctly.
 
+This flow is optional for local reviewers and is intended as a release-quality verification pass for the completed V2 backend and SDK behavior.
+
 ## Database Setup
 
 From the repository root:

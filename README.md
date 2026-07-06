@@ -12,7 +12,7 @@ The best recruiter-friendly project walkthrough lives here:
 
 ## Current Status
 
-AgentOps V1 is released as a stable local demo and product foundation.
+AgentOps V2 is complete as a polished local full-stack observability product.
 
 Completed:
 
@@ -26,11 +26,13 @@ Completed:
 - Manual live-provider smoke tests for OpenAI, Anthropic, and Gemini through the real SDK flow
 - Backend API tests and GitHub Actions CI for backend/frontend verification
 - Real screenshots and mockups for portfolio presentation
-- V1 local demo guide for recruiter-friendly setup and review
+- Local review guide for recruiter-friendly setup and review
 - Stable `v1.0.0` Git tag for reviewing the exact V1 snapshot
 - Product surface cleanup so visible navigation and actions are honest
 - Provider-aware raw status capture for traces and spans with normalized app statuses
 - Real dashboard range presets for 7, 30, and 90 day observability views
+- Real provider verification for OpenAI, Anthropic, and Gemini through live smoke tests
+- Provider-aware trace/span display in trace details
 
 Not built yet:
 
@@ -38,9 +40,9 @@ Not built yet:
 - Hosted SaaS productization
 - Advanced SDK behavior such as batching, retries, OpenTelemetry, or multi-framework integrations
 
-## V1 Local Demo
+## Local Review
 
-The easiest way to review AgentOps V1 is to use the local demo guide:
+The easiest way to review the current project is to use the local review guide:
 
 [AgentOps V1 Local Demo Guide](docs/release.md)
 
@@ -54,9 +56,10 @@ The guide includes:
 - seeded demo data instructions
 - pages to review in the browser
 - optional SDK demo commands
-- expected results for the local V1 demo
+- optional live-provider verification
+- expected results for the local review flow
 
-After the V1 release is tagged, reviewers can use the stable `v1.0.0` snapshot:
+Reviewers who specifically want the original V1 snapshot can still use the stable `v1.0.0` tag:
 
 ```bash
 git clone https://github.com/ArelGabay/agentops.git
@@ -152,7 +155,7 @@ These screenshots are captured from the current running app with backend-backed 
 
 - Lightweight Python SDK
 - Editable local install with `pip install -e ./sdk`
-- Trace start/end tracking
+- Trace start/finalize tracking with nested spans during the run
 - Basic span tracking
 - Latency measurement
 - Telemetry submission to the backend API
@@ -522,15 +525,13 @@ V2 is on track when the app feels complete in its current scope, the SDK and bac
 - [x] Portfolio case study write-up
 - [x] Selective explanatory comments for complex code paths
 - [x] Live provider verification for OpenAI, Claude, and Gemini
-- [ ] **V2 release hardening and sign-off**
+- [x] **V2 release hardening and sign-off**
 
-## Next Milestone
+## Release State
 
-The next engineering milestone is V2 release hardening and sign-off:
+V2 is complete.
 
-- do one final end-to-end verification pass across backend, frontend, and SDK flows
-- tighten any last README, release-guide, or UI polish gaps that affect reviewer experience
-- confirm the V2 scope feels complete before cutting the release
+The next roadmap update will happen after we decide together what belongs in V3.
 
 ## Project Philosophy
 
