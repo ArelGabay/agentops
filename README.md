@@ -569,6 +569,8 @@ V3 focuses on making AgentOps much easier to adopt in real apps. The main goal i
 
 V3 stays portfolio-first and locally easy to review. Authentication, billing, and hosted SaaS boundaries remain later work.
 
+Upcoming milestone: **Decorator-based trace tracking**. This starts V3 by removing `with TraceTracker(...)` from the main recommended SDK path and replacing it with a much simpler trace setup for real app code.
+
 ## Project Philosophy
 
 AgentOps is built as a focused, production-inspired AI observability product.
