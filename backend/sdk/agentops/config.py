@@ -5,6 +5,8 @@ from inspect import signature
 from typing import Any
 
 from agentops.client import AgentOpsClient
+from agentops.provider_extractors import extract_provider_status
+from agentops.status_adapters import adapt_provider_status
 from agentops.trackers import TraceTracker
 
 # The decorator path needs one shared default client so app code can call
@@ -55,7 +57,7 @@ def get_current_trace_id() -> str:
 def observe_agent(
     agent_id: str,
     provider: str | None = None,
-    raw_status_arg: str | None = None,
+    response_arg: str | None = None,
 ) -> Callable[[Callable[..., Any]], Callable[..., Any]]:
     def decorator(func: Callable[..., Any]) -> Callable[..., Any]:
         @wraps(func)
@@ -64,19 +66,13 @@ def observe_agent(
             # The decorator reuses the existing TraceTracker so we do not
             # duplicate trace lifecycle logic in two different places.
             input_text = _format_inputs(args, kwargs)
-            raw_status = None
 
-            if raw_status_arg is not None:
-                bound_args = signature(func).bind_partial(*args, **kwargs)
-                raw_status = bound_args.arguments.get(raw_status_arg)
-                if raw_status is not None:
-                    raw_status = str(raw_status)
+            _ = response_arg
 
             tracker = TraceTracker(
                 client=client,
                 agent_id=agent_id,
                 provider=provider,
-                raw_status=raw_status,
                 input_text=input_text,
             )
 
@@ -98,7 +94,19 @@ def observe_agent(
                 _current_trace_id.reset(trace_id_token)
 
             # A normal return means the trace can be finalized as a successful run.
-            tracker.set_output(_format_output(result))
+            if provider is not None:
+                extracted = extract_provider_status(provider, result)
+                adapted = adapt_provider_status(provider, extracted["raw_status"])
+
+                tracker.provider = provider
+                tracker.raw_status = extracted["raw_status"]
+                tracker.status = adapted["status"]
+                tracker.output_text = extracted["output_text"]
+                tracker.total_tokens = extracted["total_tokens"]
+                tracker.total_cost = extracted["total_cost"]
+            else:
+                tracker.output_text = _format_output(result)
+
             tracker.__exit__(None, None, None)
             return result
 

@@ -1,26 +1,120 @@
-from locale import normalize
 from typing import Any, TypedDict
 
+from agentops.pricing import calculate_total_cost
 
-class ExtractedProviderStatus(TypedDict):
+
+class ExtractedProviderTelemetry(TypedDict):
+    model: str | None
+    output_text: str | None
     raw_status: str
+    input_tokens: int | None
+    output_tokens: int | None
+    total_tokens: int | None
+    total_cost: float | None
 
 
-def extract_openai_status(response: Any) -> ExtractedProviderStatus:
-    raw_status = response["raw_status"]
-    return {"raw_status": raw_status}
+def extract_openai_status(response: Any) -> ExtractedProviderTelemetry:
+    raw_status = response.status
+    usage = getattr(response, "usage", None)
+
+    input_tokens = getattr(usage, "input_tokens", None)
+    output_tokens = getattr(usage, "output_tokens", None)
+
+    total_tokens = None
+    if input_tokens is not None or output_tokens is not None:
+        total_tokens = (input_tokens or 0) + (output_tokens or 0)
+
+    model = getattr(response, "model", None)
+    total_cost = calculate_total_cost(
+        "openai",
+        model,
+        input_tokens,
+        output_tokens,
+    )
+
+    return {
+        "model": model,
+        "output_text": getattr(response, "output_text", None),
+        "raw_status": raw_status,
+        "input_tokens": input_tokens,
+        "output_tokens": output_tokens,
+        "total_tokens": total_tokens,
+        "total_cost": total_cost,
+    }
 
 
-def extract_anthropic_status(response: Any) -> ExtractedProviderStatus:
-    raw_status = response["raw_status"]
-    return {"raw_status": raw_status}
+def extract_anthropic_status(response: Any) -> ExtractedProviderTelemetry:
+    raw_status = response.stop_reason
+    usage = getattr(response, "usage", None)
+
+    input_tokens = getattr(usage, "input_tokens", None)
+    output_tokens = getattr(usage, "output_tokens", None)
+
+    total_tokens = None
+    if input_tokens is not None or output_tokens is not None:
+        total_tokens = (input_tokens or 0) + (output_tokens or 0)
+
+    model = getattr(response, "model", None)
+    total_cost = calculate_total_cost(
+        "anthropic",
+        model,
+        input_tokens,
+        output_tokens,
+    )
+
+    output_text = None
+    content = getattr(response, "content", None)
+    if content:
+        first_block = content[0]
+        output_text = getattr(first_block, "text", None)
+
+    return {
+        "model": model,
+        "output_text": output_text,
+        "raw_status": raw_status,
+        "input_tokens": input_tokens,
+        "output_tokens": output_tokens,
+        "total_tokens": total_tokens,
+        "total_cost": total_cost,
+    }
 
 
-def extract_gemini_status(response: Any) -> ExtractedProviderStatus:
-    raw_status = response["raw_status"]
-    return {"raw_status": raw_status}
+def extract_gemini_status(response: Any) -> ExtractedProviderTelemetry:
+    candidate = response.candidates[0]
+    raw_status = str(candidate.finish_reason).split(".")[-1].lower()
 
-def extract_provider_status(provider: str, response: Any) -> ExtractedProviderStatus:
+    usage = getattr(response, "usage_metadata", None)
+
+    prompt_tokens = getattr(usage, "prompt_token_count", None)
+    output_tokens = getattr(usage, "candidates_token_count", None)
+
+    total_tokens = None
+    if prompt_tokens is not None or output_tokens is not None:
+        total_tokens = (prompt_tokens or 0) + (output_tokens or 0)
+
+    model = getattr(response, "model_version", None) or getattr(response, "model", None)
+    total_cost = calculate_total_cost(
+        "gemini",
+        model,
+        prompt_tokens,
+        output_tokens,
+    )
+
+    return {
+        "model": model,
+        "output_text": getattr(response, "text", None),
+        "raw_status": raw_status,
+        "input_tokens": prompt_tokens,
+        "output_tokens": output_tokens,
+        "total_tokens": total_tokens,
+        "total_cost": total_cost,
+    }
+
+
+def extract_provider_status(
+    provider: str,
+    response: Any,
+) -> ExtractedProviderTelemetry:
     normalized_provider = provider.strip().lower()
 
     if normalized_provider == "openai":
@@ -30,6 +124,6 @@ def extract_provider_status(provider: str, response: Any) -> ExtractedProviderSt
         return extract_anthropic_status(response)
     
     if normalized_provider == "gemini":
-        return extract_anthropic_status(response)
+        return extract_gemini_status(response)
     
     raise ValueError(f"Unsupported provider '{provider}'.")

@@ -24,6 +24,8 @@ class TraceTracker:
         self.provider = provider
         self.raw_status = raw_status
         self.output_text: str | None = None
+        self.total_tokens: int | None = None
+        self.total_cost: float | None = None
         self.started_at = utc_now()
         self.ended_at = self.started_at
         self.response: dict[str, Any] | None = None
@@ -76,9 +78,12 @@ class TraceTracker:
         # created on entry instead of creating a second trace record.
         self.response = self.client.update_trace(
             trace_id,
+            provider=self.provider,
             status=status,
             raw_status=raw_status,
             output_text=self.output_text,
+            total_tokens=self.total_tokens,
+            total_cost=self.total_cost,
             latency_ms=latency_ms(self.started_at, self.ended_at),
             ended_at=to_iso(self.ended_at),
         )

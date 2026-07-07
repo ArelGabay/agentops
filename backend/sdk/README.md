@@ -24,17 +24,23 @@ from agentops import (
     get_current_trace_id,
     observe_agent,
 )
+from openai import OpenAI
 
 client = AgentOpsClient(base_url="http://127.0.0.1:8000")
 configure(base_url=client.base_url)
+openai_client = OpenAI()
 
 def lookup_order(order_id: str) -> str:
     # This is your app logic, not SDK logic.
     return f"Order {order_id} is out for delivery."
 
 
-@observe_agent(agent_id="agent-demo-1")
-def run_support_agent(question: str, order_id: str) -> str:
+@observe_agent(
+    agent_id="agent-demo-1",
+    provider="openai",
+    response_arg="response",
+)
+def run_support_agent(question: str, order_id: str):
     # The decorator creates the trace before this function starts running.
     trace_id = get_current_trace_id()
 
@@ -57,27 +63,34 @@ def run_support_agent(question: str, order_id: str) -> str:
         span_type="llm",
         input_text=question,
     ) as span:
-        answer = f"Your order update: {order_status}"
-        span.set_output(answer)
+        response = openai_client.responses.create(
+            model="gpt-4.1-mini",
+            input=f"{question}\n\nContext: {order_status}",
+        )
+        span.set_output(response.output_text)
 
-    # Returning the final answer lets AgentOps store it as the trace output.
-    return answer
+    # Returning the real provider response lets AgentOps auto-capture
+    # provider, raw status, tokens, cost, and final trace output.
+    return response
 
 
-final_answer = run_support_agent(
+response = run_support_agent(
     question="Where is my order?",
     order_id="#A1001",
 )
 
-print(final_answer)
+print(response.output_text)
 ```
 
 In this example:
 
 - `configure(...)` sets one shared SDK client for the decorator path
 - `observe_agent(...)` creates the trace before the function runs and finishes it when the function returns
+- `provider="openai"` tells the decorator which provider extractor and status adapter to use
+- `response_arg="response"` makes the intended provider response object explicit in user code
 - `get_current_trace_id()` lets inner code attach manual spans to the active trace
 - `SpanTracker` records smaller steps inside the running trace
+- returning the provider response object lets AgentOps auto-capture output text, raw status, total tokens, and total cost
 - the agent application still owns the actual agent logic, model calls, and workflow steps
 
 Because the trace now exists immediately, nested `SpanTracker` blocks can attach to the live trace id while the agent is still running.
@@ -176,7 +189,11 @@ The live smoke tests verify that the SDK can:
 - create a trace before nested spans begin
 - store provider-aware `raw_status`
 - store normalized AgentOps `status`
+- store provider-aware `total_tokens`
+- store provider-aware `total_cost`
 - preserve the provider name on trace and span records
+
+If a provider model is not in the local pricing table yet, cost falls back to `None` while status, raw status, output, and tokens still continue to work.
 
 This is the release-quality verification path for the current SDK surface.
 

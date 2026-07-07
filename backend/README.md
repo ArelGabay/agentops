@@ -252,7 +252,7 @@ Before running the demo, make sure PostgreSQL and the FastAPI backend are runnin
 python sdk/demo.py
 ```
 
-The demo uses the current recommended SDK path: a decorator creates the trace before the agent function body runs, inner steps attach spans to that live trace id, and the final return value becomes the trace output.
+The demo uses the current recommended SDK path: a decorator creates the trace before the agent function body runs, inner steps attach spans to that live trace id, and provider-aware runs can finalize the trace from the returned provider response object.
 
 Expected output:
 
@@ -299,7 +299,7 @@ set +a
 pytest -m live_provider -s
 ```
 
-The live tests make one real low-cost provider call per enabled provider, store a trace, store multiple spans, add an evaluation, and verify that `provider`, normalized `status`, and original `raw_status` are all preserved correctly.
+The live tests make one real low-cost provider call per enabled provider, store a trace, store multiple spans, add an evaluation, and verify that `provider`, normalized `status`, original `raw_status`, `total_tokens`, and `total_cost` are all preserved correctly.
 
 This flow is optional for local reviewers and is intended as a release-quality verification pass for the current backend and SDK behavior.
 

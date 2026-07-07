@@ -491,7 +491,7 @@ source .venv/bin/activate
 python sdk/demo.py
 ```
 
-The demo shows the current recommended SDK path: a decorator opens the trace before the agent function runs, three spans attach inside that live trace, the trace finalizes when the function returns, and one rule-based evaluation is stored.
+The demo shows the current recommended SDK path: a decorator opens the trace before the agent function runs, inner spans attach to that live trace, and provider-aware runs can auto-capture status, raw status, tokens, and cost from the returned provider response object.
 
 Expected output:
 
@@ -557,7 +557,7 @@ V3 focuses on making AgentOps much easier to adopt in real apps. The main goal i
 ## V3 Milestones
 
 - [x] **Decorator-based trace tracking**
-- [ ] **Provider auto-capture for status, tokens, and cost**
+- [x] **Provider auto-capture for status, tokens, and cost**
 - [ ] **Low-code span helpers**
 - [ ] **Provider wrappers for OpenAI, Anthropic, and Gemini**
 - [ ] **Tool-call capture as a first-class surface**
@@ -569,7 +569,7 @@ V3 focuses on making AgentOps much easier to adopt in real apps. The main goal i
 
 V3 stays portfolio-first and locally easy to review. Authentication, billing, and hosted SaaS boundaries remain later work.
 
-Upcoming milestone: **Provider auto-capture for status, tokens, and cost**. This step moves more provider telemetry into the SDK automatically so app code stays small while AgentOps gets richer trace data.
+Upcoming milestone: **Low-code span helpers**. This step should reduce manual `SpanTracker(...)` boilerplate while keeping the current trace detail depth that makes the product feel strong.
 
 ## Project Philosophy
 

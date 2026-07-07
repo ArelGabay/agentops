@@ -312,7 +312,7 @@ pip install -e ./sdk
 python sdk/demo.py
 ```
 
-The demo uses the current recommended SDK path: a decorator opens the trace first, inner steps create spans while the agent is still running, and the final return value closes the trace with its output.
+The demo uses the current recommended SDK path: a decorator opens the trace first, inner steps create spans while the agent is still running, and provider-aware runs can auto-capture status, raw status, tokens, and cost from the returned provider response object.
 
 Expected output shape:
 
@@ -334,7 +334,7 @@ The new SDK-created telemetry should be available through the backend and visibl
 
 ---
 
-## Optional V2 Verification Commands
+## Optional Verification Commands
 
 Backend checks:
 
@@ -357,7 +357,7 @@ npm run test
 Expected backend test result shape:
 
 ```txt
-51 passed, 6 live-provider tests deselected
+58 passed, 6 live-provider tests deselected
 ```
 
 Optional live-provider verification:

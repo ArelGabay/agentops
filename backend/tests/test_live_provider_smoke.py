@@ -32,15 +32,15 @@ def get_trace_detail(base_url: str, trace_id: str) -> dict:
 @observe_agent(
     agent_id="agent-demo-1",
     provider="openai",
-    raw_status_arg="raw_status",
+    response_arg="response",
 )
 def run_openai_live_trace(
     prompt: str,
     client: AgentOpsClient,
-    raw_status: str,
-    output_text: str,
+    provider_client: object,
+    model: str,
     trace_state: dict[str, str],
-) -> str:
+):
     trace_id = get_current_trace_id()
     trace_state["trace_id"] = trace_id
 
@@ -55,6 +55,12 @@ def run_openai_live_trace(
         provider_prompt = prompt
         span.set_output(provider_prompt)
 
+    response = provider_client.responses.create(
+        model=model,
+        input=provider_prompt,
+    )
+    output_text = getattr(response, "output_text", None)
+
     with SpanTracker(
         client=client,
         trace_id=trace_id,
@@ -62,7 +68,7 @@ def run_openai_live_trace(
         span_type="llm",
         input_text=provider_prompt,
         provider="openai",
-        raw_status=raw_status,
+        raw_status=response.status,
     ) as span:
         time.sleep(0.03)
         span.set_output(output_text)
@@ -78,21 +84,21 @@ def run_openai_live_trace(
         final_output = output_text.strip()
         span.set_output(final_output)
 
-    return final_output
+    return response
 
 
 @observe_agent(
     agent_id="agent-demo-1",
     provider="anthropic",
-    raw_status_arg="raw_status",
+    response_arg="response",
 )
 def run_anthropic_live_trace(
     prompt: str,
     client: AgentOpsClient,
-    raw_status: str,
-    output_text: str,
+    provider_client: object,
+    model: str,
     trace_state: dict[str, str],
-) -> str:
+):
     trace_id = get_current_trace_id()
     trace_state["trace_id"] = trace_id
 
@@ -107,6 +113,16 @@ def run_anthropic_live_trace(
         provider_prompt = prompt
         span.set_output(provider_prompt)
 
+    response = provider_client.messages.create(
+        model=model,
+        max_tokens=64,
+        messages=[{"role": "user", "content": provider_prompt}],
+    )
+    output_text = ""
+    for block in response.content:
+        if getattr(block, "type", None) == "text":
+            output_text += block.text
+
     with SpanTracker(
         client=client,
         trace_id=trace_id,
@@ -114,7 +130,7 @@ def run_anthropic_live_trace(
         span_type="llm",
         input_text=provider_prompt,
         provider="anthropic",
-        raw_status=raw_status,
+        raw_status=response.stop_reason,
     ) as span:
         time.sleep(0.04)
         span.set_output(output_text)
@@ -130,21 +146,21 @@ def run_anthropic_live_trace(
         final_output = output_text.strip()
         span.set_output(final_output)
 
-    return final_output
+    return response
 
 
 @observe_agent(
     agent_id="agent-demo-1",
     provider="gemini",
-    raw_status_arg="raw_status",
+    response_arg="response",
 )
 def run_gemini_live_trace(
     prompt: str,
     client: AgentOpsClient,
-    raw_status: str,
-    output_text: str,
+    provider_client: object,
+    model: str,
     trace_state: dict[str, str],
-) -> str:
+):
     trace_id = get_current_trace_id()
     trace_state["trace_id"] = trace_id
 
@@ -158,6 +174,14 @@ def run_gemini_live_trace(
         time.sleep(0.01)
         provider_prompt = prompt
         span.set_output(provider_prompt)
+
+    response = provider_client.models.generate_content(
+        model=model,
+        contents=provider_prompt,
+    )
+    candidate = response.candidates[0]
+    raw_status = str(candidate.finish_reason).split(".")[-1].lower()
+    output_text = response.text
 
     with SpanTracker(
         client=client,
@@ -182,7 +206,7 @@ def run_gemini_live_trace(
         final_output = output_text.strip()
         span.set_output(final_output)
 
-    return final_output
+    return response
 
 
 def test_openai_live_env_is_configured() -> None:
@@ -218,26 +242,18 @@ def test_openai_live_trace_span_and_evaluation() -> None:
 
     prompt = "Reply with exactly: AgentOps live smoke test"
 
-    response = provider_client.responses.create(
-        model=model,
-        input=prompt,
-    )
-
-    extracted = extract_provider_status(
-        "openai",
-        {"raw_status": response.status},
-    )
-
     configure(base_url=agentops_client.base_url)
-    output_text = response.output_text
     trace_state: dict[str, str] = {}
-    final_output = run_openai_live_trace(
+    response = run_openai_live_trace(
         prompt,
         agentops_client,
-        extracted["raw_status"],
-        output_text,
+        provider_client,
+        model,
         trace_state,
     )
+    extracted = extract_provider_status("openai", response)
+    output_text = response.output_text
+    final_output = output_text.strip()
 
     trace_id = trace_state.get("trace_id")
     assert trace_id is not None
@@ -297,31 +313,18 @@ def test_anthropic_live_trace_span_and_evaluation() -> None:
 
     prompt = "Reply with exactly: AgentOps live smoke test"
 
-    response = provider_client.messages.create(
-        model=model,
-        max_tokens=64,
-        messages=[{"role": "user", "content": prompt}],
-    )
-
-    extracted = extract_provider_status(
-        "anthropic",
-        {"raw_status": response.stop_reason},
-    )
-
-    output_text = ""
-    for block in response.content:
-        if getattr(block, "type", None) == "text":
-            output_text += block.text
-
     configure(base_url=agentops_client.base_url)
     trace_state: dict[str, str] = {}
-    final_output = run_anthropic_live_trace(
+    response = run_anthropic_live_trace(
         prompt,
         agentops_client,
-        extracted["raw_status"],
-        output_text,
+        provider_client,
+        model,
         trace_state,
     )
+    extracted = extract_provider_status("anthropic", response)
+    output_text = extracted["output_text"] or ""
+    final_output = output_text.strip()
 
     trace_id = trace_state.get("trace_id")
     assert trace_id is not None
@@ -382,30 +385,18 @@ def test_gemini_live_trace_span_and_evaluation() -> None:
 
     prompt = "Reply with exactly: AgentOps live smoke test"
 
-    response = provider_client.models.generate_content(
-        model=model,
-        contents=prompt,
-    )
-
-    candidate = response.candidates[0]
-    finish_reason = candidate.finish_reason
-
-    extracted = extract_provider_status(
-        "gemini",
-        {"raw_status": str(finish_reason).split(".")[-1].lower()},
-    )
-
-    output_text = response.text
-
     configure(base_url=agentops_client.base_url)
     trace_state: dict[str, str] = {}
-    final_output = run_gemini_live_trace(
+    response = run_gemini_live_trace(
         prompt,
         agentops_client,
-        extracted["raw_status"],
-        output_text,
+        provider_client,
+        model,
         trace_state,
     )
+    extracted = extract_provider_status("gemini", response)
+    output_text = response.text
+    final_output = output_text.strip()
 
     trace_id = trace_state.get("trace_id")
     assert trace_id is not None

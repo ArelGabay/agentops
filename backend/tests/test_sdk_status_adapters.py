@@ -35,6 +35,91 @@ def reset_agentops_config() -> None:
     agentops_config._default_client = None
 
 
+class FakeOpenAIUsage:
+    def __init__(self, input_tokens: int, output_tokens: int) -> None:
+        self.input_tokens = input_tokens
+        self.output_tokens = output_tokens
+
+
+class FakeOpenAIResponse:
+    def __init__(
+        self,
+        *,
+        status: str,
+        output_text: str,
+        input_tokens: int,
+        output_tokens: int,
+        model: str = "gpt-4.1-mini",
+    ) -> None:
+        self.status = status
+        self.model = model
+        self.output_text = output_text
+        self.usage = FakeOpenAIUsage(
+            input_tokens=input_tokens,
+            output_tokens=output_tokens,
+        )
+
+
+class FakeAnthropicUsage:
+    def __init__(self, input_tokens: int, output_tokens: int) -> None:
+        self.input_tokens = input_tokens
+        self.output_tokens = output_tokens
+
+
+class FakeAnthropicContentBlock:
+    def __init__(self, text: str) -> None:
+        self.text = text
+
+
+class FakeAnthropicResponse:
+    def __init__(
+        self,
+        *,
+        stop_reason: str,
+        output_text: str,
+        input_tokens: int,
+        output_tokens: int,
+        model: str = "claude-sonnet-5",
+    ) -> None:
+        self.stop_reason = stop_reason
+        self.model = model
+        self.content = [FakeAnthropicContentBlock(output_text)]
+        self.usage = FakeAnthropicUsage(
+            input_tokens=input_tokens,
+            output_tokens=output_tokens,
+        )
+
+
+class FakeGeminiCandidate:
+    def __init__(self, finish_reason: str) -> None:
+        self.finish_reason = finish_reason
+
+
+class FakeGeminiUsage:
+    def __init__(self, prompt_token_count: int, candidates_token_count: int) -> None:
+        self.prompt_token_count = prompt_token_count
+        self.candidates_token_count = candidates_token_count
+
+
+class FakeGeminiResponse:
+    def __init__(
+        self,
+        *,
+        finish_reason: str,
+        output_text: str,
+        prompt_token_count: int,
+        candidates_token_count: int,
+        model_version: str = "gemini-2.5-flash",
+    ) -> None:
+        self.candidates = [FakeGeminiCandidate(finish_reason)]
+        self.text = output_text
+        self.model_version = model_version
+        self.usage_metadata = FakeGeminiUsage(
+            prompt_token_count=prompt_token_count,
+            candidates_token_count=candidates_token_count,
+        )
+
+
 def test_adapt_openai_statuses() -> None:
     assert adapt_provider_status("openai", "completed") == {
         "status": "success",
@@ -259,6 +344,39 @@ def test_observe_agent_creates_and_updates_a_trace() -> None:
     assert recording_client.traces[1]["output_text"] == "final answer"
 
 
+def test_observe_agent_auto_captures_openai_response_fields() -> None:
+    reset_agentops_config()
+    recording_client = RecordingClient()
+    agentops_config._default_client = recording_client
+
+    @observe_agent(
+        agent_id="agent-test",
+        provider="openai",
+        response_arg="response",
+    )
+    def run_agent(question: str) -> FakeOpenAIResponse:
+        response = FakeOpenAIResponse(
+            status="completed",
+            output_text="final answer",
+            input_tokens=120,
+            output_tokens=80,
+        )
+        return response
+
+    result = run_agent("hello")
+
+    assert isinstance(result, FakeOpenAIResponse)
+    assert len(recording_client.traces) == 2
+    assert recording_client.traces[0]["status"] == "in-progress"
+    assert recording_client.traces[0]["provider"] == "openai"
+    assert recording_client.traces[1]["status"] == "success"
+    assert recording_client.traces[1]["provider"] == "openai"
+    assert recording_client.traces[1]["raw_status"] == "completed"
+    assert recording_client.traces[1]["output_text"] == "final answer"
+    assert recording_client.traces[1]["total_tokens"] == 200
+    assert recording_client.traces[1]["total_cost"] == 0.0002
+
+
 def test_observe_agent_marks_trace_as_error_when_user_code_fails() -> None:
     reset_agentops_config()
     recording_client = RecordingClient()
@@ -301,25 +419,75 @@ def test_get_current_trace_id_returns_live_trace_id_inside_decorated_function() 
 
 
 def test_extract_provider_status_routes_openai() -> None:
-    assert extract_provider_status("openai", {"raw_status": "completed"}) == {
+    assert extract_provider_status(
+        "openai",
+        FakeOpenAIResponse(
+            status="completed",
+            output_text="final answer",
+            input_tokens=120,
+            output_tokens=80,
+        ),
+    ) == {
+        "model": "gpt-4.1-mini",
+        "output_text": "final answer",
         "raw_status": "completed",
+        "input_tokens": 120,
+        "output_tokens": 80,
+        "total_tokens": 200,
+        "total_cost": 0.0002,
     }
 
 
 def test_extract_provider_status_routes_anthropic() -> None:
-    assert extract_provider_status("anthropic", {"raw_status": "end_turn"}) == {
+    assert extract_provider_status(
+        "anthropic",
+        FakeAnthropicResponse(
+            stop_reason="end_turn",
+            output_text="final answer",
+            input_tokens=90,
+            output_tokens=30,
+        ),
+    ) == {
+        "model": "claude-sonnet-5",
+        "output_text": "final answer",
         "raw_status": "end_turn",
+        "input_tokens": 90,
+        "output_tokens": 30,
+        "total_tokens": 120,
+        "total_cost": 0.0005,
     }
 
 
 def test_extract_provider_status_routes_gemini() -> None:
-    assert extract_provider_status("gemini", {"raw_status": "queued"}) == {
-        "raw_status": "queued",
+    assert extract_provider_status(
+        "gemini",
+        FakeGeminiResponse(
+            finish_reason="STOP",
+            output_text="final answer",
+            prompt_token_count=40,
+            candidates_token_count=20,
+        ),
+    ) == {
+        "model": "gemini-2.5-flash",
+        "output_text": "final answer",
+        "raw_status": "stop",
+        "input_tokens": 40,
+        "output_tokens": 20,
+        "total_tokens": 60,
+        "total_cost": 0.0001,
     }
 
 
 def test_extract_provider_status_raises_for_unknown_provider() -> None:
     with pytest.raises(ValueError) as error:
-        extract_provider_status("mistral", {"raw_status": "completed"})
+        extract_provider_status(
+            "mistral",
+            FakeOpenAIResponse(
+                status="completed",
+                output_text="final answer",
+                input_tokens=120,
+                output_tokens=80,
+            ),
+        )
 
     assert "Unsupported provider" in str(error.value)
