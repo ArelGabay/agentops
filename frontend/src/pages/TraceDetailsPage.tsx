@@ -204,6 +204,8 @@ export function TraceDetailsPage() {
         { label: "Ended", value: formatDateTime(selectedSpan.ended_at) },
         { label: "Created", value: formatDateTime(selectedSpan.created_at) },
         { label: "Duration", value: formatLatency(selectedSpan.latency_ms) },
+        { label: "Total Tokens", value: formatNumber(selectedSpan.total_tokens) },
+        { label: "Total Cost", value: formatCurrency(selectedSpan.total_cost) },
       ]
     : [];
 
@@ -250,6 +252,14 @@ export function TraceDetailsPage() {
         {
           label: "Duration",
           value: formatLatency(selectedSpan.latency_ms),
+        },
+        {
+          label: "Total Tokens",
+          value: formatNumber(selectedSpan.total_tokens),
+        },
+        {
+          label: "Total Cost",
+          value: formatCurrency(selectedSpan.total_cost),
         },
       ]
     : [];
@@ -402,10 +412,10 @@ export function TraceDetailsPage() {
                               {formatLatency(span.latency_ms)}
                             </span>
                             <span className="whitespace-nowrap text-slate-300">
-                              N/A
+                              {formatNumber(span.total_tokens)}
                             </span>
                             <span className="whitespace-nowrap text-slate-300">
-                              N/A
+                              {formatCurrency(span.total_cost)}
                             </span>
                           </button>
                         );

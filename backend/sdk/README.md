@@ -23,23 +23,20 @@ from agentops import (
     configure,
     get_current_trace_id,
     observe_agent,
+    wrap_openai,
 )
 from openai import OpenAI
 
 client = AgentOpsClient(base_url="http://127.0.0.1:8000")
 configure(base_url=client.base_url)
-openai_client = OpenAI()
+openai_client = wrap_openai(OpenAI())
 
 def lookup_order(order_id: str) -> str:
     # This is your app logic, not SDK logic.
     return f"Order {order_id} is out for delivery."
 
 
-@observe_agent(
-    agent_id="agent-demo-1",
-    provider="openai",
-    response_arg="response",
-)
+@observe_agent(agent_id="agent-demo-1")
 def run_support_agent(question: str, order_id: str):
     # The decorator creates the trace before this function starts running.
     trace_id = get_current_trace_id()
@@ -55,21 +52,13 @@ def run_support_agent(question: str, order_id: str):
         order_status = lookup_order(order_id)
         span.set_output(order_status)
 
-    # This span tracks the model step that turns data into the final reply.
-    with SpanTracker(
-        client=client,
-        trace_id=trace_id,
-        name="Generate Answer",
-        span_type="llm",
-        input_text=question,
-    ) as span:
-        response = openai_client.responses.create(
-            model="gpt-4.1-mini",
-            input=f"{question}\n\nContext: {order_status}",
-        )
-        span.set_output(response.output_text)
+    # The wrapped OpenAI client creates the provider span automatically.
+    response = openai_client.responses.create(
+        model="gpt-4.1-mini",
+        input=f"{question}\n\nContext: {order_status}",
+    )
 
-    # Returning the real provider response lets AgentOps auto-capture
+    # Returning the wrapped provider response lets AgentOps auto-capture
     # provider, raw status, tokens, cost, and final trace output.
     return response
 
@@ -86,14 +75,13 @@ In this example:
 
 - `configure(...)` sets one shared SDK client for the decorator path
 - `observe_agent(...)` creates the trace before the function runs and finishes it when the function returns
-- `provider="openai"` tells the decorator which provider extractor and status adapter to use
-- `response_arg="response"` makes the intended provider response object explicit in user code
+- `wrap_openai(...)` turns normal OpenAI calls into auto-recorded provider spans
 - `get_current_trace_id()` lets inner code attach manual spans to the active trace
-- `SpanTracker` records smaller steps inside the running trace
-- returning the provider response object lets AgentOps auto-capture output text, raw status, total tokens, and total cost
+- `SpanTracker` is still useful for custom non-provider steps inside the running trace
+- returning the wrapped provider response object lets AgentOps auto-capture output text, raw status, total tokens, and total cost
 - the agent application still owns the actual agent logic, model calls, and workflow steps
 
-Because the trace now exists immediately, nested `SpanTracker` blocks can attach to the live trace id while the agent is still running.
+Because the trace now exists immediately, custom `SpanTracker` blocks can attach to the live trace id while the agent is still running, while wrapped provider calls create their own spans automatically.
 
 `TraceTracker` still exists for advanced/manual control, but the decorator path is now the main recommended SDK entrypoint.
 

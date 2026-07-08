@@ -20,6 +20,8 @@ class SpanCreate(BaseModel):
     input_text: str | None = None
     output_text: str | None = None
     latency_ms: int | None = None
+    total_tokens: int | None = None
+    total_cost: float | None = None
     ended_at: datetime | None = None
 
     @model_validator(mode="before")
@@ -42,6 +44,8 @@ class SpanResponse(BaseModel):
     input_text: str | None = None
     output_text: str | None = None
     latency_ms: int | None = None
+    total_tokens: int | None = None
+    total_cost: float | None = None
     ended_at: datetime | None = None
 
     model_config = ConfigDict(from_attributes=True)
@@ -61,6 +65,8 @@ class SpanReadResponse(BaseModel):
     input_text: str | None = None
     output_text: str | None = None
     latency_ms: int | None = None
+    total_tokens: int | None = None
+    total_cost: float | None = None
     ended_at: datetime | None = None
 
     model_config = ConfigDict(from_attributes=True)

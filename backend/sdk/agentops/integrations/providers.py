@@ -1,0 +1,152 @@
+from typing import Any
+
+from agentops.config import get_configured_client, peek_current_trace_id
+from agentops.provider_extractors import extract_provider_status
+from agentops.trackers import SpanTracker
+
+
+def wrap_openai(client: Any) -> Any:
+    original_create = client.responses.create
+
+    def wrapped_create(*args: Any, **kwargs: Any) -> Any:
+        trace_id = peek_current_trace_id()
+        if trace_id is None:
+            return original_create(*args, **kwargs)
+        
+        agentops_client = get_configured_client()
+        input_text = kwargs.get("input")
+        if input_text is not None and not isinstance(input_text, str):
+            input_text = repr(input_text)
+        
+        with SpanTracker(
+            client=agentops_client,
+            trace_id=trace_id,
+            name="openai-response",
+            span_type="llm",
+            input_text=input_text,
+        ) as span:
+            response = original_create(*args, **kwargs)
+            extracted = extract_provider_status("openai", response)
+
+            setattr(
+                response,
+                "_agentops_telemetry",
+                {
+                    "provider": "openai",
+                    "raw_status": extracted["raw_status"],
+                    "output_text": extracted["output_text"],
+                    "total_tokens": extracted["total_tokens"],
+                    "total_cost": extracted["total_cost"],
+                },
+            )
+
+            span.provider = "openai"
+            span.raw_status = extracted["raw_status"]
+            span.total_tokens = extracted["total_tokens"]
+            span.total_cost = extracted["total_cost"]
+
+            if extracted["output_text"] is not None:
+                span.set_output(extracted["output_text"])
+            
+            return response
+
+    client.responses.create = wrapped_create
+    return client
+
+
+def wrap_anthropic(client: Any) -> Any:
+    original_create = client.messages.create
+
+    def wrapped_create(*args: Any, **kwargs: Any) -> Any:
+        trace_id = peek_current_trace_id()
+        if trace_id is None:
+            return original_create(*args, **kwargs)
+
+        agentops_client = get_configured_client()
+        input_text = kwargs.get("messages")
+        if input_text is not None and not isinstance(input_text, str):
+            input_text = repr(input_text)
+
+        with SpanTracker(
+            client=agentops_client,
+            trace_id=trace_id,
+            name="anthropic-response",
+            span_type="llm",
+            input_text=input_text,
+        ) as span:
+            response = original_create(*args, **kwargs)
+            extracted = extract_provider_status("anthropic", response)
+
+            setattr(
+                response,
+                "_agentops_telemetry",
+                {
+                    "provider": "anthropic",
+                    "raw_status": extracted["raw_status"],
+                    "output_text": extracted["output_text"],
+                    "total_tokens": extracted["total_tokens"],
+                    "total_cost": extracted["total_cost"],
+                },
+            )
+
+            span.provider = "anthropic"
+            span.raw_status = extracted["raw_status"]
+            span.total_tokens = extracted["total_tokens"]
+            span.total_cost = extracted["total_cost"]
+
+            if extracted["output_text"] is not None:
+                span.set_output(extracted["output_text"])
+
+            return response
+
+    client.messages.create = wrapped_create
+    return client
+
+
+def wrap_gemini(client: Any) -> Any:
+    original_generate_content = client.models.generate_content
+
+    def wrapped_generate_content(*args: Any, **kwargs: Any) -> Any:
+        trace_id = peek_current_trace_id()
+        if trace_id is None:
+            return original_generate_content(*args, **kwargs)
+
+        agentops_client = get_configured_client()
+        input_text = kwargs.get("contents")
+        if input_text is not None and not isinstance(input_text, str):
+            input_text = repr(input_text)
+
+        with SpanTracker(
+            client=agentops_client,
+            trace_id=trace_id,
+            name="gemini-response",
+            span_type="llm",
+            input_text=input_text,
+        ) as span:
+            response = original_generate_content(*args, **kwargs)
+            extracted = extract_provider_status("gemini", response)
+
+            setattr(
+                response,
+                "_agentops_telemetry",
+                {
+                    "provider": "gemini",
+                    "raw_status": extracted["raw_status"],
+                    "output_text": extracted["output_text"],
+                    "total_tokens": extracted["total_tokens"],
+                    "total_cost": extracted["total_cost"],
+                },
+            )
+
+            span.provider = "gemini"
+            span.raw_status = extracted["raw_status"]
+            span.total_tokens = extracted["total_tokens"]
+            span.total_cost = extracted["total_cost"]
+
+            if extracted["output_text"] is not None:
+                span.set_output(extracted["output_text"])
+
+            return response
+
+    client.models.generate_content = wrapped_generate_content
+    return client

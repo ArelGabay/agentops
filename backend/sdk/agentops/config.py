@@ -94,7 +94,21 @@ def observe_agent(
                 _current_trace_id.reset(trace_id_token)
 
             # A normal return means the trace can be finalized as a successful run.
-            if provider is not None:
+            telemetry = getattr(result, "_agentops_telemetry", None)
+
+            if telemetry is not None:
+                adapted = adapt_provider_status(
+                    telemetry["provider"],
+                    telemetry["raw_status"],
+                )
+
+                tracker.provider = telemetry["provider"]
+                tracker.raw_status = telemetry["raw_status"]
+                tracker.status = adapted["status"]
+                tracker.output_text = telemetry["output_text"]
+                tracker.total_tokens = telemetry["total_tokens"]
+                tracker.total_cost = telemetry["total_cost"]
+            elif provider is not None:
                 extracted = extract_provider_status(provider, result)
                 adapted = adapt_provider_status(provider, extracted["raw_status"])
 
@@ -138,3 +152,7 @@ def _format_output(result: Any) -> str | None:
         return result
 
     return repr(result)
+
+
+def peek_current_trace_id() -> str | None:
+    return _current_trace_id.get()

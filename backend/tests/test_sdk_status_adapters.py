@@ -8,6 +8,9 @@ from agentops import (
     configure,
     get_current_trace_id,
     observe_agent,
+    wrap_anthropic,
+    wrap_gemini,
+    wrap_openai,
 )
 from agentops.trackers import SpanTracker, TraceTracker
 
@@ -60,6 +63,21 @@ class FakeOpenAIResponse:
         )
 
 
+class FakeOpenAIResponsesAPI:
+    def __init__(self, response: FakeOpenAIResponse) -> None:
+        self.response = response
+        self.calls: list[dict[str, object]] = []
+
+    def create(self, **kwargs: object) -> FakeOpenAIResponse:
+        self.calls.append(kwargs)
+        return self.response
+
+
+class FakeWrappedOpenAIClient:
+    def __init__(self, response: FakeOpenAIResponse) -> None:
+        self.responses = FakeOpenAIResponsesAPI(response)
+
+
 class FakeAnthropicUsage:
     def __init__(self, input_tokens: int, output_tokens: int) -> None:
         self.input_tokens = input_tokens
@@ -90,6 +108,21 @@ class FakeAnthropicResponse:
         )
 
 
+class FakeAnthropicMessagesAPI:
+    def __init__(self, response: FakeAnthropicResponse) -> None:
+        self.response = response
+        self.calls: list[dict[str, object]] = []
+
+    def create(self, **kwargs: object) -> FakeAnthropicResponse:
+        self.calls.append(kwargs)
+        return self.response
+
+
+class FakeWrappedAnthropicClient:
+    def __init__(self, response: FakeAnthropicResponse) -> None:
+        self.messages = FakeAnthropicMessagesAPI(response)
+
+
 class FakeGeminiCandidate:
     def __init__(self, finish_reason: str) -> None:
         self.finish_reason = finish_reason
@@ -118,6 +151,21 @@ class FakeGeminiResponse:
             prompt_token_count=prompt_token_count,
             candidates_token_count=candidates_token_count,
         )
+
+
+class FakeGeminiModelsAPI:
+    def __init__(self, response: FakeGeminiResponse) -> None:
+        self.response = response
+        self.calls: list[dict[str, object]] = []
+
+    def generate_content(self, **kwargs: object) -> FakeGeminiResponse:
+        self.calls.append(kwargs)
+        return self.response
+
+
+class FakeWrappedGeminiClient:
+    def __init__(self, response: FakeGeminiResponse) -> None:
+        self.models = FakeGeminiModelsAPI(response)
 
 
 def test_adapt_openai_statuses() -> None:
@@ -375,6 +423,314 @@ def test_observe_agent_auto_captures_openai_response_fields() -> None:
     assert recording_client.traces[1]["output_text"] == "final answer"
     assert recording_client.traces[1]["total_tokens"] == 200
     assert recording_client.traces[1]["total_cost"] == 0.0002
+
+
+def test_wrap_openai_returns_response_without_active_trace() -> None:
+    reset_agentops_config()
+
+    response = FakeOpenAIResponse(
+        status="completed",
+        output_text="final answer",
+        input_tokens=120,
+        output_tokens=80,
+    )
+    client = FakeWrappedOpenAIClient(response)
+
+    wrapped_client = wrap_openai(client)
+    result = wrapped_client.responses.create(
+        model="gpt-4.1-mini",
+        input="hello",
+    )
+
+    assert result is response
+    assert client.responses.calls == [
+        {
+            "model": "gpt-4.1-mini",
+            "input": "hello",
+        }
+    ]
+
+
+def test_wrap_openai_creates_span_inside_observed_trace() -> None:
+    reset_agentops_config()
+    recording_client = RecordingClient()
+    agentops_config._default_client = recording_client
+
+    response = FakeOpenAIResponse(
+        status="completed",
+        output_text="final answer",
+        input_tokens=120,
+        output_tokens=80,
+    )
+    client = FakeWrappedOpenAIClient(response)
+    wrapped_client = wrap_openai(client)
+
+    @observe_agent(agent_id="agent-test")
+    def run_agent() -> FakeOpenAIResponse:
+        return wrapped_client.responses.create(
+            model="gpt-4.1-mini",
+            input="hello",
+        )
+
+    result = run_agent()
+
+    assert result is response
+    assert len(recording_client.spans) == 1
+    assert recording_client.spans[0]["name"] == "openai-response"
+    assert recording_client.spans[0]["span_type"] == "llm"
+    assert recording_client.spans[0]["provider"] == "openai"
+    assert recording_client.spans[0]["raw_status"] == "completed"
+    assert recording_client.spans[0]["output_text"] == "final answer"
+    assert recording_client.spans[0]["total_tokens"] == 200
+    assert recording_client.spans[0]["total_cost"] == 0.0002
+    assert recording_client.spans[0]["status"] == "success"
+    assert client.responses.calls == [
+        {
+            "model": "gpt-4.1-mini",
+            "input": "hello",
+        }
+    ]
+
+
+def test_observe_agent_reads_provider_telemetry_from_wrapped_response() -> None:
+    reset_agentops_config()
+    recording_client = RecordingClient()
+    agentops_config._default_client = recording_client
+
+    response = FakeOpenAIResponse(
+        status="completed",
+        output_text="final answer",
+        input_tokens=120,
+        output_tokens=80,
+    )
+    client = FakeWrappedOpenAIClient(response)
+    wrapped_client = wrap_openai(client)
+
+    @observe_agent(agent_id="agent-test")
+    def run_agent() -> FakeOpenAIResponse:
+        return wrapped_client.responses.create(
+            model="gpt-4.1-mini",
+            input="hello",
+        )
+
+    result = run_agent()
+
+    assert result is response
+    assert len(recording_client.traces) == 2
+    assert recording_client.traces[0]["status"] == "in-progress"
+    assert recording_client.traces[1]["status"] == "success"
+    assert recording_client.traces[1]["provider"] == "openai"
+    assert recording_client.traces[1]["raw_status"] == "completed"
+    assert recording_client.traces[1]["output_text"] == "final answer"
+    assert recording_client.traces[1]["total_tokens"] == 200
+    assert recording_client.traces[1]["total_cost"] == 0.0002
+
+
+def test_wrap_anthropic_returns_response_without_active_trace() -> None:
+    reset_agentops_config()
+
+    response = FakeAnthropicResponse(
+        stop_reason="end_turn",
+        output_text="final answer",
+        input_tokens=90,
+        output_tokens=30,
+    )
+    client = FakeWrappedAnthropicClient(response)
+
+    wrapped_client = wrap_anthropic(client)
+    result = wrapped_client.messages.create(
+        model="claude-sonnet-5",
+        max_tokens=64,
+        messages=[{"role": "user", "content": "hello"}],
+    )
+
+    assert result is response
+    assert client.messages.calls == [
+        {
+            "model": "claude-sonnet-5",
+            "max_tokens": 64,
+            "messages": [{"role": "user", "content": "hello"}],
+        }
+    ]
+
+
+def test_wrap_anthropic_creates_span_inside_observed_trace() -> None:
+    reset_agentops_config()
+    recording_client = RecordingClient()
+    agentops_config._default_client = recording_client
+
+    response = FakeAnthropicResponse(
+        stop_reason="end_turn",
+        output_text="final answer",
+        input_tokens=90,
+        output_tokens=30,
+    )
+    client = FakeWrappedAnthropicClient(response)
+    wrapped_client = wrap_anthropic(client)
+
+    @observe_agent(agent_id="agent-test")
+    def run_agent() -> FakeAnthropicResponse:
+        return wrapped_client.messages.create(
+            model="claude-sonnet-5",
+            max_tokens=64,
+            messages=[{"role": "user", "content": "hello"}],
+        )
+
+    result = run_agent()
+
+    assert result is response
+    assert len(recording_client.spans) == 1
+    assert recording_client.spans[0]["name"] == "anthropic-response"
+    assert recording_client.spans[0]["span_type"] == "llm"
+    assert recording_client.spans[0]["provider"] == "anthropic"
+    assert recording_client.spans[0]["raw_status"] == "end_turn"
+    assert recording_client.spans[0]["output_text"] == "final answer"
+    assert recording_client.spans[0]["total_tokens"] == 120
+    assert recording_client.spans[0]["total_cost"] == 0.0005
+    assert recording_client.spans[0]["status"] == "success"
+    assert client.messages.calls == [
+        {
+            "model": "claude-sonnet-5",
+            "max_tokens": 64,
+            "messages": [{"role": "user", "content": "hello"}],
+        }
+    ]
+
+
+def test_observe_agent_reads_anthropic_telemetry_from_wrapped_response() -> None:
+    reset_agentops_config()
+    recording_client = RecordingClient()
+    agentops_config._default_client = recording_client
+
+    response = FakeAnthropicResponse(
+        stop_reason="end_turn",
+        output_text="final answer",
+        input_tokens=90,
+        output_tokens=30,
+    )
+    client = FakeWrappedAnthropicClient(response)
+    wrapped_client = wrap_anthropic(client)
+
+    @observe_agent(agent_id="agent-test")
+    def run_agent() -> FakeAnthropicResponse:
+        return wrapped_client.messages.create(
+            model="claude-sonnet-5",
+            max_tokens=64,
+            messages=[{"role": "user", "content": "hello"}],
+        )
+
+    result = run_agent()
+
+    assert result is response
+    assert len(recording_client.traces) == 2
+    assert recording_client.traces[0]["status"] == "in-progress"
+    assert recording_client.traces[1]["status"] == "success"
+    assert recording_client.traces[1]["provider"] == "anthropic"
+    assert recording_client.traces[1]["raw_status"] == "end_turn"
+    assert recording_client.traces[1]["output_text"] == "final answer"
+    assert recording_client.traces[1]["total_tokens"] == 120
+    assert recording_client.traces[1]["total_cost"] == 0.0005
+
+
+def test_wrap_gemini_returns_response_without_active_trace() -> None:
+    reset_agentops_config()
+
+    response = FakeGeminiResponse(
+        finish_reason="STOP",
+        output_text="final answer",
+        prompt_token_count=40,
+        candidates_token_count=20,
+    )
+    client = FakeWrappedGeminiClient(response)
+
+    wrapped_client = wrap_gemini(client)
+    result = wrapped_client.models.generate_content(
+        model="gemini-2.5-flash",
+        contents="hello",
+    )
+
+    assert result is response
+    assert client.models.calls == [
+        {
+            "model": "gemini-2.5-flash",
+            "contents": "hello",
+        }
+    ]
+
+
+def test_wrap_gemini_creates_span_inside_observed_trace() -> None:
+    reset_agentops_config()
+    recording_client = RecordingClient()
+    agentops_config._default_client = recording_client
+
+    response = FakeGeminiResponse(
+        finish_reason="STOP",
+        output_text="final answer",
+        prompt_token_count=40,
+        candidates_token_count=20,
+    )
+    client = FakeWrappedGeminiClient(response)
+    wrapped_client = wrap_gemini(client)
+
+    @observe_agent(agent_id="agent-test")
+    def run_agent() -> FakeGeminiResponse:
+        return wrapped_client.models.generate_content(
+            model="gemini-2.5-flash",
+            contents="hello",
+        )
+
+    result = run_agent()
+
+    assert result is response
+    assert len(recording_client.spans) == 1
+    assert recording_client.spans[0]["name"] == "gemini-response"
+    assert recording_client.spans[0]["span_type"] == "llm"
+    assert recording_client.spans[0]["provider"] == "gemini"
+    assert recording_client.spans[0]["raw_status"] == "stop"
+    assert recording_client.spans[0]["output_text"] == "final answer"
+    assert recording_client.spans[0]["total_tokens"] == 60
+    assert recording_client.spans[0]["total_cost"] == 0.0001
+    assert recording_client.spans[0]["status"] == "success"
+    assert client.models.calls == [
+        {
+            "model": "gemini-2.5-flash",
+            "contents": "hello",
+        }
+    ]
+
+
+def test_observe_agent_reads_gemini_telemetry_from_wrapped_response() -> None:
+    reset_agentops_config()
+    recording_client = RecordingClient()
+    agentops_config._default_client = recording_client
+
+    response = FakeGeminiResponse(
+        finish_reason="STOP",
+        output_text="final answer",
+        prompt_token_count=40,
+        candidates_token_count=20,
+    )
+    client = FakeWrappedGeminiClient(response)
+    wrapped_client = wrap_gemini(client)
+
+    @observe_agent(agent_id="agent-test")
+    def run_agent() -> FakeGeminiResponse:
+        return wrapped_client.models.generate_content(
+            model="gemini-2.5-flash",
+            contents="hello",
+        )
+
+    result = run_agent()
+
+    assert result is response
+    assert len(recording_client.traces) == 2
+    assert recording_client.traces[0]["status"] == "in-progress"
+    assert recording_client.traces[1]["status"] == "success"
+    assert recording_client.traces[1]["provider"] == "gemini"
+    assert recording_client.traces[1]["raw_status"] == "stop"
+    assert recording_client.traces[1]["output_text"] == "final answer"
+    assert recording_client.traces[1]["total_tokens"] == 60
+    assert recording_client.traces[1]["total_cost"] == 0.0001
 
 
 def test_observe_agent_marks_trace_as_error_when_user_code_fails() -> None:

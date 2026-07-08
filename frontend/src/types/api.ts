@@ -30,6 +30,8 @@ export type SpanRead = {
   input_text: string | null;
   output_text: string | null;
   latency_ms: number | null;
+  total_tokens: number | null;
+  total_cost: string | null;
   ended_at: string | null;
 };
 

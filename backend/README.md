@@ -235,7 +235,8 @@ It currently supports:
 
 - `AgentOpsClient` for `POST /traces`, `POST /spans`, and `POST /evaluations`
 - `configure(...)`, `observe_agent(...)`, and `get_current_trace_id()` for the main trace flow
-- `SpanTracker` for manual nested steps inside a running trace
+- `wrap_openai(...)`, `wrap_anthropic(...)`, and `wrap_gemini(...)` for auto-created provider spans
+- `SpanTracker` for manual custom steps that are not provider SDK calls
 - an optional LangChain callback integration
 - a local demo script that creates one trace, three spans, and one evaluation
 
@@ -252,7 +253,7 @@ Before running the demo, make sure PostgreSQL and the FastAPI backend are runnin
 python sdk/demo.py
 ```
 
-The demo uses the current recommended SDK path: a decorator creates the trace before the agent function body runs, inner steps attach spans to that live trace id, and provider-aware runs can finalize the trace from the returned provider response object.
+The demo uses the current recommended SDK path: a decorator creates the trace before the agent function body runs, wrapped provider clients create provider spans automatically, and manual spans are kept only for custom workflow steps.
 
 Expected output:
 

@@ -11,6 +11,9 @@ from agentops import (
     extract_provider_status,
     get_current_trace_id,
     observe_agent,
+    wrap_anthropic,
+    wrap_gemini,
+    wrap_openai,
 )
 
 pytestmark = pytest.mark.live_provider
@@ -29,11 +32,7 @@ def get_trace_detail(base_url: str, trace_id: str) -> dict:
     return response.json()
 
 
-@observe_agent(
-    agent_id="agent-demo-1",
-    provider="openai",
-    response_arg="response",
-)
+@observe_agent(agent_id="agent-demo-1")
 def run_openai_live_trace(
     prompt: str,
     client: AgentOpsClient,
@@ -60,18 +59,7 @@ def run_openai_live_trace(
         input=provider_prompt,
     )
     output_text = getattr(response, "output_text", None)
-
-    with SpanTracker(
-        client=client,
-        trace_id=trace_id,
-        name="openai-response",
-        span_type="llm",
-        input_text=provider_prompt,
-        provider="openai",
-        raw_status=response.status,
-    ) as span:
-        time.sleep(0.03)
-        span.set_output(output_text)
+    time.sleep(0.03)
 
     with SpanTracker(
         client=client,
@@ -87,11 +75,7 @@ def run_openai_live_trace(
     return response
 
 
-@observe_agent(
-    agent_id="agent-demo-1",
-    provider="anthropic",
-    response_arg="response",
-)
+@observe_agent(agent_id="agent-demo-1")
 def run_anthropic_live_trace(
     prompt: str,
     client: AgentOpsClient,
@@ -122,18 +106,7 @@ def run_anthropic_live_trace(
     for block in response.content:
         if getattr(block, "type", None) == "text":
             output_text += block.text
-
-    with SpanTracker(
-        client=client,
-        trace_id=trace_id,
-        name="anthropic-response",
-        span_type="llm",
-        input_text=provider_prompt,
-        provider="anthropic",
-        raw_status=response.stop_reason,
-    ) as span:
-        time.sleep(0.04)
-        span.set_output(output_text)
+    time.sleep(0.04)
 
     with SpanTracker(
         client=client,
@@ -149,11 +122,7 @@ def run_anthropic_live_trace(
     return response
 
 
-@observe_agent(
-    agent_id="agent-demo-1",
-    provider="gemini",
-    response_arg="response",
-)
+@observe_agent(agent_id="agent-demo-1")
 def run_gemini_live_trace(
     prompt: str,
     client: AgentOpsClient,
@@ -179,21 +148,8 @@ def run_gemini_live_trace(
         model=model,
         contents=provider_prompt,
     )
-    candidate = response.candidates[0]
-    raw_status = str(candidate.finish_reason).split(".")[-1].lower()
     output_text = response.text
-
-    with SpanTracker(
-        client=client,
-        trace_id=trace_id,
-        name="gemini-response",
-        span_type="llm",
-        input_text=provider_prompt,
-        provider="gemini",
-        raw_status=raw_status,
-    ) as span:
-        time.sleep(0.01)
-        span.set_output(output_text)
+    time.sleep(0.01)
 
     with SpanTracker(
         client=client,
@@ -238,6 +194,7 @@ def test_openai_live_trace_span_and_evaluation() -> None:
     model = require_env("OPENAI_MODEL")
 
     provider_client = OpenAI(api_key=api_key)
+    wrapped_provider_client = wrap_openai(provider_client)
     agentops_client = AgentOpsClient(base_url=base_url)
 
     prompt = "Reply with exactly: AgentOps live smoke test"
@@ -247,7 +204,7 @@ def test_openai_live_trace_span_and_evaluation() -> None:
     response = run_openai_live_trace(
         prompt,
         agentops_client,
-        provider_client,
+        wrapped_provider_client,
         model,
         trace_state,
     )
@@ -309,6 +266,7 @@ def test_anthropic_live_trace_span_and_evaluation() -> None:
     model = require_env("ANTHROPIC_MODEL")
 
     provider_client = Anthropic(api_key=api_key)
+    wrapped_provider_client = wrap_anthropic(provider_client)
     agentops_client = AgentOpsClient(base_url=base_url)
 
     prompt = "Reply with exactly: AgentOps live smoke test"
@@ -318,7 +276,7 @@ def test_anthropic_live_trace_span_and_evaluation() -> None:
     response = run_anthropic_live_trace(
         prompt,
         agentops_client,
-        provider_client,
+        wrapped_provider_client,
         model,
         trace_state,
     )
@@ -381,6 +339,7 @@ def test_gemini_live_trace_span_and_evaluation() -> None:
     model = require_env("GEMINI_MODEL")
 
     provider_client = genai.Client(api_key=api_key)
+    wrapped_provider_client = wrap_gemini(provider_client)
     agentops_client = AgentOpsClient(base_url=base_url)
 
     prompt = "Reply with exactly: AgentOps live smoke test"
@@ -390,7 +349,7 @@ def test_gemini_live_trace_span_and_evaluation() -> None:
     response = run_gemini_live_trace(
         prompt,
         agentops_client,
-        provider_client,
+        wrapped_provider_client,
         model,
         trace_state,
     )

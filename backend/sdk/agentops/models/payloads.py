@@ -25,6 +25,8 @@ class SpanPayload(TypedDict):
     output_text: NotRequired[str]
     latency_ms: NotRequired[int]
     ended_at: NotRequired[str]
+    total_tokens: NotRequired[int]
+    total_cost: NotRequired[float]
 
 
 class EvaluationPayload(TypedDict):

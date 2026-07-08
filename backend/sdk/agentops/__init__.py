@@ -12,6 +12,11 @@ from agentops.errors import (
 from agentops.status_adapters import adapt_provider_status
 from agentops.provider_extractors import extract_provider_status
 from agentops.config import configure, get_current_trace_id, observe_agent
+from agentops.integrations.providers import (
+    wrap_anthropic,
+    wrap_gemini,
+    wrap_openai,
+)
 
 __all__ = [
     "AgentOpsClient",
@@ -26,4 +31,7 @@ __all__ = [
     "configure",
     "get_current_trace_id",
     "observe_agent",
+    "wrap_openai",
+    "wrap_anthropic",
+    "wrap_gemini",
 ]

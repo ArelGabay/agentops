@@ -55,6 +55,7 @@ The V2 local review build includes:
 - Integrations page with backend-backed capability state
 - Settings page with persisted workspace preferences
 - Lightweight Python SDK with early trace creation and nested span support
+- Wrapper-based provider spans for OpenAI, Anthropic, and Gemini
 - Optional LangChain callback integration
 - Backend API tests
 - GitHub Actions CI
@@ -214,6 +215,7 @@ The trace details page shows:
 - token usage
 - cost
 - spans table
+- span-level token usage and cost for wrapped provider calls
 - provider names and raw provider statuses where available
 - selected span details
 - honest empty states for unsupported data
