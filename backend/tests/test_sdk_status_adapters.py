@@ -491,3 +491,20 @@ def test_extract_provider_status_raises_for_unknown_provider() -> None:
         )
 
     assert "Unsupported provider" in str(error.value)
+
+
+def test_extract_provider_status_calculates_cost_for_openai_transcribe() -> None:
+    extracted = extract_provider_status(
+        "openai",
+        FakeOpenAIResponse(
+            status="completed",
+            output_text="transcript text",
+            input_tokens=1000,
+            output_tokens=500,
+            model="gpt-4o-transcribe",
+        ),
+    )
+
+    assert extracted["model"] == "gpt-4o-transcribe"
+    assert extracted["total_tokens"] == 1500
+    assert extracted["total_cost"] == 0.0075

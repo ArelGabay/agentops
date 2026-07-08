@@ -16,6 +16,10 @@ MODEL_PRICING: dict[str, dict[str, Decimal]] = {
         "input_per_million": Decimal("0.10"),
         "output_per_million": Decimal("0.40"),
     },
+    "openai:gpt-4o-transcribe": {
+        "input_per_million": Decimal("2.50"),
+        "output_per_million": Decimal("10.00"),
+    },
     "anthropic:claude-sonnet-5": {
         "input_per_million": Decimal("2.00"),
         "output_per_million": Decimal("10.00"),
@@ -49,6 +53,8 @@ def normalize_model_name(provider: str, model: str | None) -> str | None:
             return "gpt-4.1-nano"
         if normalized_model.startswith("gpt-4.1"):
             return "gpt-4.1"
+        if normalized_model.startswith("gpt-4o-transcribe"):
+            return "gpt-4o-transcribe"
 
     if normalized_provider == "anthropic":
         if normalized_model.startswith("claude-sonnet-5"):
