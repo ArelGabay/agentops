@@ -559,7 +559,6 @@ V3 focuses on making AgentOps much easier to adopt in real apps. The main goal i
 - [x] **Decorator-based trace tracking**
 - [x] **Provider auto-capture for status, tokens, and cost**
 - [x] **Provider wrappers for OpenAI, Anthropic, and Gemini**
-- [ ] **Low-code span helpers**
 - [ ] **Tool-call capture as a first-class surface**
 - [ ] **Trace details upgrade**
 - [ ] **Analytics upgrade**
@@ -569,7 +568,7 @@ V3 focuses on making AgentOps much easier to adopt in real apps. The main goal i
 
 V3 stays portfolio-first and locally easy to review. Authentication, billing, and hosted SaaS boundaries remain later work.
 
-Upcoming milestone: **Low-code span helpers**. This step should reduce the remaining manual `SpanTracker(...)` boilerplate for custom non-provider workflow steps while keeping the new wrapper-based provider spans and strong trace detail depth.
+Upcoming milestone: **Tool-call capture as a first-class surface**. This step should store the tools the AI chooses, their inputs and outputs, and show them clearly inside trace details.
 
 ## Project Philosophy
 
