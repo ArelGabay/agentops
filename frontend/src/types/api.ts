@@ -46,9 +46,22 @@ export type EvaluationRead = {
   feedback: string | null;
 };
 
+export type ToolCallRead = {
+  id: string;
+  trace_id: string;
+  span_id: string | null;
+  tool_name: string;
+  status: string;
+  input_payload: string | null;
+  output_payload: string | null;
+  latency_ms: number | null;
+  created_at: string;
+};
+
 export type TraceDetail = TraceListItem & {
   spans: SpanRead[];
   evaluations: EvaluationRead[];
+  tool_calls: ToolCallRead[];
 };
 
 export type DashboardSummary = {

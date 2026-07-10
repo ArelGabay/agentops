@@ -19,6 +19,7 @@ class RecordingClient:
     def __init__(self) -> None:
         self.traces: list[dict[str, object]] = []
         self.spans: list[dict[str, object]] = []
+        self.tool_calls: list[dict[str, object]] = []
 
     def create_trace(self, **payload: object) -> dict[str, object]:
         self.traces.append(payload)
@@ -32,6 +33,10 @@ class RecordingClient:
     def create_span(self, **payload: object) -> dict[str, object]:
         self.spans.append(payload)
         return {"id": "span-test"}
+    
+    def create_tool_call(self, **payload: object) -> dict[str, object]:
+        self.tool_calls.append(payload)
+        return {"id": "tool-call-test"}
 
 
 def reset_agentops_config() -> None:
@@ -44,6 +49,12 @@ class FakeOpenAIUsage:
         self.output_tokens = output_tokens
 
 
+class FakeOpenAIToolCall:
+    def __init__(self, name: str, arguments: str) -> None:
+        self.name = name
+        self.arguments = arguments
+
+
 class FakeOpenAIResponse:
     def __init__(
         self,
@@ -53,10 +64,12 @@ class FakeOpenAIResponse:
         input_tokens: int,
         output_tokens: int,
         model: str = "gpt-4.1-mini",
+        tool_calls: list[FakeOpenAIToolCall] | None = None,
     ) -> None:
         self.status = status
         self.model = model
         self.output_text = output_text
+        self.tool_calls = tool_calls or []
         self.usage = FakeOpenAIUsage(
             input_tokens=input_tokens,
             output_tokens=output_tokens,
@@ -86,7 +99,15 @@ class FakeAnthropicUsage:
 
 class FakeAnthropicContentBlock:
     def __init__(self, text: str) -> None:
+        self.type = "text"
         self.text = text
+
+
+class FakeAnthropicToolUseBlock:
+    def __init__(self, name: str, input_payload: dict[str, object]) -> None:
+        self.type = "tool_use"
+        self.name = name
+        self.input = input_payload
 
 
 class FakeAnthropicResponse:
@@ -98,10 +119,11 @@ class FakeAnthropicResponse:
         input_tokens: int,
         output_tokens: int,
         model: str = "claude-sonnet-5",
+        tool_calls: list[FakeAnthropicToolUseBlock] | None = None,
     ) -> None:
         self.stop_reason = stop_reason
         self.model = model
-        self.content = [FakeAnthropicContentBlock(output_text)]
+        self.content = [FakeAnthropicContentBlock(output_text), *(tool_calls or [])]
         self.usage = FakeAnthropicUsage(
             input_tokens=input_tokens,
             output_tokens=output_tokens,
@@ -123,9 +145,30 @@ class FakeWrappedAnthropicClient:
         self.messages = FakeAnthropicMessagesAPI(response)
 
 
+class FakeGeminiFunctionCall:
+    def __init__(self, name: str, args: dict[str, object]) -> None:
+        self.name = name
+        self.args = args
+
+
+class FakeGeminiPart:
+    def __init__(self, function_call: FakeGeminiFunctionCall | None = None) -> None:
+        self.function_call = function_call
+
+
+class FakeGeminiContent:
+    def __init__(self, function_calls: list[FakeGeminiFunctionCall]) -> None:
+        self.parts = [FakeGeminiPart(function_call) for function_call in function_calls]
+
+
 class FakeGeminiCandidate:
-    def __init__(self, finish_reason: str) -> None:
+    def __init__(
+        self,
+        finish_reason: str,
+        function_calls: list[FakeGeminiFunctionCall] | None = None,
+    ) -> None:
         self.finish_reason = finish_reason
+        self.content = FakeGeminiContent(function_calls or [])
 
 
 class FakeGeminiUsage:
@@ -143,8 +186,9 @@ class FakeGeminiResponse:
         prompt_token_count: int,
         candidates_token_count: int,
         model_version: str = "gemini-2.5-flash",
+        tool_calls: list[FakeGeminiFunctionCall] | None = None,
     ) -> None:
-        self.candidates = [FakeGeminiCandidate(finish_reason)]
+        self.candidates = [FakeGeminiCandidate(finish_reason, tool_calls)]
         self.text = output_text
         self.model_version = model_version
         self.usage_metadata = FakeGeminiUsage(
@@ -470,13 +514,14 @@ def test_wrap_openai_creates_span_inside_observed_trace() -> None:
         return wrapped_client.responses.create(
             model="gpt-4.1-mini",
             input="hello",
+            agentops_span_name="plan-weather-answer",
         )
 
     result = run_agent()
 
     assert result is response
     assert len(recording_client.spans) == 1
-    assert recording_client.spans[0]["name"] == "openai-response"
+    assert recording_client.spans[0]["name"] == "plan-weather-answer"
     assert recording_client.spans[0]["span_type"] == "llm"
     assert recording_client.spans[0]["provider"] == "openai"
     assert recording_client.spans[0]["raw_status"] == "completed"
@@ -490,6 +535,48 @@ def test_wrap_openai_creates_span_inside_observed_trace() -> None:
             "input": "hello",
         }
     ]
+
+
+def test_wrap_openai_creates_tool_calls_inside_observed_trace() -> None:
+    reset_agentops_config()
+    recording_client = RecordingClient()
+    agentops_config._default_client = recording_client
+
+    response = FakeOpenAIResponse(
+        status="completed",
+        output_text="final answer",
+        input_tokens=120,
+        output_tokens=80,
+        tool_calls=[
+            FakeOpenAIToolCall(
+                name="get_weather",
+                arguments='{"city":"Tel Aviv"}',
+            )
+        ],
+    )
+    client = FakeWrappedOpenAIClient(response)
+    wrapped_client = wrap_openai(client)
+
+    @observe_agent(agent_id="agent-test")
+    def run_agent() -> FakeOpenAIResponse:
+        return wrapped_client.responses.create(
+            model="gpt-4.1-mini",
+            input="hello",
+        )
+
+    result = run_agent()
+
+    assert result is response
+    assert len(recording_client.spans) == 1
+    assert len(recording_client.tool_calls) == 1
+    assert recording_client.tool_calls[0]["trace_id"] == "trace-test"
+    assert recording_client.tool_calls[0]["span_id"] == "span-test"
+    assert recording_client.tool_calls[0]["tool_name"] == "get_weather"
+    assert recording_client.tool_calls[0]["status"] == "success"
+    assert (
+        recording_client.tool_calls[0]["input_payload"]
+        == '{"city":"Tel Aviv"}'
+    )
 
 
 def test_observe_agent_reads_provider_telemetry_from_wrapped_response() -> None:
@@ -574,13 +661,14 @@ def test_wrap_anthropic_creates_span_inside_observed_trace() -> None:
             model="claude-sonnet-5",
             max_tokens=64,
             messages=[{"role": "user", "content": "hello"}],
+            agentops_span_name="plan-weather-answer",
         )
 
     result = run_agent()
 
     assert result is response
     assert len(recording_client.spans) == 1
-    assert recording_client.spans[0]["name"] == "anthropic-response"
+    assert recording_client.spans[0]["name"] == "plan-weather-answer"
     assert recording_client.spans[0]["span_type"] == "llm"
     assert recording_client.spans[0]["provider"] == "anthropic"
     assert recording_client.spans[0]["raw_status"] == "end_turn"
@@ -595,6 +683,46 @@ def test_wrap_anthropic_creates_span_inside_observed_trace() -> None:
             "messages": [{"role": "user", "content": "hello"}],
         }
     ]
+
+
+def test_wrap_anthropic_creates_tool_calls_inside_observed_trace() -> None:
+    reset_agentops_config()
+    recording_client = RecordingClient()
+    agentops_config._default_client = recording_client
+
+    response = FakeAnthropicResponse(
+        stop_reason="tool_use",
+        output_text="Let me check.",
+        input_tokens=90,
+        output_tokens=30,
+        tool_calls=[
+            FakeAnthropicToolUseBlock(
+                name="get_weather",
+                input_payload={"city": "Tel Aviv"},
+            )
+        ],
+    )
+    client = FakeWrappedAnthropicClient(response)
+    wrapped_client = wrap_anthropic(client)
+
+    @observe_agent(agent_id="agent-test")
+    def run_agent() -> FakeAnthropicResponse:
+        return wrapped_client.messages.create(
+            model="claude-sonnet-5",
+            max_tokens=64,
+            messages=[{"role": "user", "content": "hello"}],
+        )
+
+    result = run_agent()
+
+    assert result is response
+    assert len(recording_client.spans) == 1
+    assert len(recording_client.tool_calls) == 1
+    assert recording_client.tool_calls[0]["trace_id"] == "trace-test"
+    assert recording_client.tool_calls[0]["span_id"] == "span-test"
+    assert recording_client.tool_calls[0]["tool_name"] == "get_weather"
+    assert recording_client.tool_calls[0]["status"] == "success"
+    assert recording_client.tool_calls[0]["input_payload"] == "{'city': 'Tel Aviv'}"
 
 
 def test_observe_agent_reads_anthropic_telemetry_from_wrapped_response() -> None:
@@ -677,13 +805,14 @@ def test_wrap_gemini_creates_span_inside_observed_trace() -> None:
         return wrapped_client.models.generate_content(
             model="gemini-2.5-flash",
             contents="hello",
+            agentops_span_name="plan-weather-answer",
         )
 
     result = run_agent()
 
     assert result is response
     assert len(recording_client.spans) == 1
-    assert recording_client.spans[0]["name"] == "gemini-response"
+    assert recording_client.spans[0]["name"] == "plan-weather-answer"
     assert recording_client.spans[0]["span_type"] == "llm"
     assert recording_client.spans[0]["provider"] == "gemini"
     assert recording_client.spans[0]["raw_status"] == "stop"
@@ -697,6 +826,45 @@ def test_wrap_gemini_creates_span_inside_observed_trace() -> None:
             "contents": "hello",
         }
     ]
+
+
+def test_wrap_gemini_creates_tool_calls_inside_observed_trace() -> None:
+    reset_agentops_config()
+    recording_client = RecordingClient()
+    agentops_config._default_client = recording_client
+
+    response = FakeGeminiResponse(
+        finish_reason="STOP",
+        output_text="Let me check.",
+        prompt_token_count=40,
+        candidates_token_count=20,
+        tool_calls=[
+            FakeGeminiFunctionCall(
+                name="get_weather",
+                args={"city": "Tel Aviv"},
+            )
+        ],
+    )
+    client = FakeWrappedGeminiClient(response)
+    wrapped_client = wrap_gemini(client)
+
+    @observe_agent(agent_id="agent-test")
+    def run_agent() -> FakeGeminiResponse:
+        return wrapped_client.models.generate_content(
+            model="gemini-2.5-flash",
+            contents="hello",
+        )
+
+    result = run_agent()
+
+    assert result is response
+    assert len(recording_client.spans) == 1
+    assert len(recording_client.tool_calls) == 1
+    assert recording_client.tool_calls[0]["trace_id"] == "trace-test"
+    assert recording_client.tool_calls[0]["span_id"] == "span-test"
+    assert recording_client.tool_calls[0]["tool_name"] == "get_weather"
+    assert recording_client.tool_calls[0]["status"] == "success"
+    assert recording_client.tool_calls[0]["input_payload"] == "{'city': 'Tel Aviv'}"
 
 
 def test_observe_agent_reads_gemini_telemetry_from_wrapped_response() -> None:
@@ -791,6 +959,39 @@ def test_extract_provider_status_routes_openai() -> None:
         "output_tokens": 80,
         "total_tokens": 200,
         "total_cost": 0.0002,
+        "tool_calls": [],
+    }
+
+
+def test_extract_provider_status_routes_openai_tool_calls() -> None:
+    assert extract_provider_status(
+        "openai",
+        FakeOpenAIResponse(
+            status="completed",
+            output_text="final answer",
+            input_tokens=120,
+            output_tokens=80,
+            tool_calls=[
+                FakeOpenAIToolCall(
+                    name="get_weather",
+                    arguments='{"city":"Tel Aviv"}',
+                )
+            ],
+        ),
+    ) == {
+        "model": "gpt-4.1-mini",
+        "output_text": "final answer",
+        "raw_status": "completed",
+        "input_tokens": 120,
+        "output_tokens": 80,
+        "total_tokens": 200,
+        "total_cost": 0.0002,
+        "tool_calls": [
+            {
+                "tool_name": "get_weather",
+                "input_payload": '{"city":"Tel Aviv"}',
+            }
+        ],
     }
 
 
@@ -811,7 +1012,31 @@ def test_extract_provider_status_routes_anthropic() -> None:
         "output_tokens": 30,
         "total_tokens": 120,
         "total_cost": 0.0005,
+        "tool_calls": [],
     }
+
+
+def test_extract_provider_status_routes_anthropic_tool_calls() -> None:
+    assert extract_provider_status(
+        "anthropic",
+        FakeAnthropicResponse(
+            stop_reason="tool_use",
+            output_text="Let me check.",
+            input_tokens=90,
+            output_tokens=30,
+            tool_calls=[
+                FakeAnthropicToolUseBlock(
+                    name="get_weather",
+                    input_payload={"city": "Tel Aviv"},
+                )
+            ],
+        ),
+    )["tool_calls"] == [
+        {
+            "tool_name": "get_weather",
+            "input_payload": "{'city': 'Tel Aviv'}",
+        }
+    ]
 
 
 def test_extract_provider_status_routes_gemini() -> None:
@@ -831,7 +1056,31 @@ def test_extract_provider_status_routes_gemini() -> None:
         "output_tokens": 20,
         "total_tokens": 60,
         "total_cost": 0.0001,
+        "tool_calls": [],
     }
+
+
+def test_extract_provider_status_routes_gemini_tool_calls() -> None:
+    assert extract_provider_status(
+        "gemini",
+        FakeGeminiResponse(
+            finish_reason="STOP",
+            output_text="Let me check.",
+            prompt_token_count=40,
+            candidates_token_count=20,
+            tool_calls=[
+                FakeGeminiFunctionCall(
+                    name="get_weather",
+                    args={"city": "Tel Aviv"},
+                )
+            ],
+        ),
+    )["tool_calls"] == [
+        {
+            "tool_name": "get_weather",
+            "input_payload": "{'city': 'Tel Aviv'}",
+        }
+    ]
 
 
 def test_extract_provider_status_raises_for_unknown_provider() -> None:
@@ -864,3 +1113,4 @@ def test_extract_provider_status_calculates_cost_for_openai_transcribe() -> None
     assert extracted["model"] == "gpt-4o-transcribe"
     assert extracted["total_tokens"] == 1500
     assert extracted["total_cost"] == 0.0075
+    assert extracted["tool_calls"] == []

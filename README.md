@@ -24,6 +24,7 @@ Completed:
 - Dashboard aggregation endpoint with summary metrics, status counts, top agents, recent traces, and time-series data
 - Local editable Python SDK package with trace/span helpers and optional LangChain callback integration
 - Manual live-provider smoke tests for OpenAI, Anthropic, and Gemini through the real SDK flow
+- Tool-call capture linked to the correct provider span in trace details
 - Backend API tests and GitHub Actions CI for backend/frontend verification
 - Real screenshots and mockups for portfolio presentation
 - Local review guide for recruiter-friendly setup and review
@@ -32,6 +33,7 @@ Completed:
 - Real dashboard range presets for 7, 30, and 90 day observability views
 - Real provider verification for OpenAI, Anthropic, and Gemini through live smoke tests
 - Provider-aware trace/span display in trace details
+- Tool-call input, output, and duration display in trace details
 
 Not built yet:
 
@@ -568,7 +570,7 @@ V3 focuses on making AgentOps much easier to adopt in real apps. The main goal i
 
 V3 stays portfolio-first and locally easy to review. Authentication, billing, and hosted SaaS boundaries remain later work.
 
-Upcoming milestone: **Tool-call capture as a first-class surface**. This step should store the tools the AI chooses, their inputs and outputs, and show them clearly inside trace details.
+Upcoming milestone: **Tool-call capture as a first-class surface**. This step should store the tools the AI chooses, their inputs and outputs, and show them clearly inside trace details. It should also add a real SDK tool wrapper or decorator so user apps can capture actual tool execution input, output, duration, and status instead of relying only on demo or test-only values.
 
 ## Project Philosophy
 

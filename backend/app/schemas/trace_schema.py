@@ -8,6 +8,7 @@ from pydantic import BaseModel, ConfigDict, model_validator
 from app.schemas.evaluation_schema import EvaluationReadResponse
 from app.schemas.span_schema import SpanReadResponse
 from app.schemas.status_schema import normalize_status_payload
+from app.schemas.tool_call_schema import ToolCallResponse
 
 # This file defines the trace data shapes used by the API
 # for validation and responses.
@@ -98,3 +99,4 @@ class TraceListResponse(BaseModel):
 class TraceDetailResponse(TraceListResponse):
     spans: list[SpanReadResponse]
     evaluations: list[EvaluationReadResponse]
+    tool_calls: list[ToolCallResponse]

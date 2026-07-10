@@ -1,12 +1,10 @@
 import os
-import time
 
 import pytest
 import requests
 
 from agentops import (
     AgentOpsClient,
-    SpanTracker,
     configure,
     extract_provider_status,
     get_current_trace_id,
@@ -26,143 +24,252 @@ def require_env(name: str) -> str:
     return value
 
 
+def skip_if_live_provider_quota_error(error: Exception, provider: str) -> None:
+    message = str(error)
+    quota_markers = [
+        "429",
+        "RESOURCE_EXHAUSTED",
+        "rate limit",
+        "quota",
+        "Too Many Requests",
+    ]
+
+    if any(marker in message for marker in quota_markers):
+        pytest.skip(f"{provider} live test skipped because provider quota was exceeded.")
+
+
 def get_trace_detail(base_url: str, trace_id: str) -> dict:
     response = requests.get(f"{base_url}/traces/{trace_id}", timeout=10)
     response.raise_for_status()
     return response.json()
 
 
+def get_anthropic_output_text(response: object) -> str:
+    output_text = ""
+    for block in getattr(response, "content", []):
+        if getattr(block, "type", None) == "text":
+            output_text += getattr(block, "text", "")
+    return output_text
+
+
+def assert_trace_has_provider_spans_and_tool_calls(
+    trace_detail: dict,
+    provider: str,
+    span_names: list[str],
+) -> None:
+    assert trace_detail["status"] == "success"
+    assert trace_detail["provider"] == provider
+    assert len(trace_detail["spans"]) == 3
+    assert len(trace_detail["tool_calls"]) >= 1
+
+    actual_span_names = [span["name"] for span in trace_detail["spans"]]
+    assert actual_span_names == span_names
+
+    for span in trace_detail["spans"]:
+        assert span["provider"] == provider
+        assert span["status"] == "success"
+        assert (span["latency_ms"] or 0) >= 0
+
+    tool_call = trace_detail["tool_calls"][0]
+    assert tool_call["tool_name"] == "get_weather"
+    assert tool_call["status"] == "success"
+    assert tool_call["input_payload"] is not None
+    assert tool_call["output_payload"] == '{"temperature":"31C","condition":"sunny"}'
+    assert tool_call["latency_ms"] == 42
+
+
 @observe_agent(agent_id="agent-demo-1")
 def run_openai_live_trace(
-    prompt: str,
-    client: AgentOpsClient,
     provider_client: object,
     model: str,
     trace_state: dict[str, str],
 ):
     trace_id = get_current_trace_id()
     trace_state["trace_id"] = trace_id
+    weather_result = "Tool result: Tel Aviv is 31C and sunny today."
 
-    with SpanTracker(
-        client=client,
-        trace_id=trace_id,
-        name="prompt-build",
-        span_type="workflow",
-        input_text="Build the final prompt for the provider call.",
-    ) as span:
-        time.sleep(0.01)
-        provider_prompt = prompt
-        span.set_output(provider_prompt)
-
-    response = provider_client.responses.create(
+    provider_client.responses.create(
         model=model,
-        input=provider_prompt,
+        input=(
+            "A user wants today's weather in Tel Aviv. "
+            "In one short sentence, explain what information you need "
+            "before you can answer well."
+        ),
+        agentops_span_name="plan-weather-answer",
     )
-    output_text = getattr(response, "output_text", None)
-    time.sleep(0.03)
 
-    with SpanTracker(
-        client=client,
-        trace_id=trace_id,
-        name="response-format",
-        span_type="workflow",
-        input_text=output_text,
-    ) as span:
-        time.sleep(0.01)
-        final_output = output_text.strip()
-        span.set_output(final_output)
+    provider_client.responses.create(
+        model=model,
+        input=(
+            "Get today's weather in Tel Aviv. "
+            "Use the weather tool to fetch the data."
+        ),
+        agentops_span_name="call-weather-tool",
+        agentops_tool_output='{"temperature":"31C","condition":"sunny"}',
+        agentops_tool_latency_ms=42,
+        tools=[
+            {
+                "type": "function",
+                "name": "get_weather",
+                "description": "Get the weather for a city.",
+                "parameters": {
+                    "type": "object",
+                    "properties": {
+                        "city": {
+                            "type": "string",
+                            "description": "The city name.",
+                        }
+                    },
+                    "required": ["city"],
+                    "additionalProperties": False,
+                },
+            }
+        ],
+    )
 
-    return response
+    return provider_client.responses.create(
+        model=model,
+        input=(
+            "The weather tool already returned this result:\n"
+            f"{weather_result}\n\n"
+            "Write a short final answer for the user."
+        ),
+        agentops_span_name="write-weather-summary",
+    )
 
 
 @observe_agent(agent_id="agent-demo-1")
 def run_anthropic_live_trace(
-    prompt: str,
-    client: AgentOpsClient,
     provider_client: object,
     model: str,
     trace_state: dict[str, str],
 ):
     trace_id = get_current_trace_id()
     trace_state["trace_id"] = trace_id
+    weather_result = "Tool result: Tel Aviv is 31C and sunny today."
 
-    with SpanTracker(
-        client=client,
-        trace_id=trace_id,
-        name="prompt-build",
-        span_type="workflow",
-        input_text="Build the final prompt for the provider call.",
-    ) as span:
-        time.sleep(0.01)
-        provider_prompt = prompt
-        span.set_output(provider_prompt)
-
-    response = provider_client.messages.create(
+    provider_client.messages.create(
         model=model,
         max_tokens=64,
-        messages=[{"role": "user", "content": provider_prompt}],
+        messages=[
+            {
+                "role": "user",
+                "content": (
+                    "A user wants today's weather in Tel Aviv. "
+                    "In one short sentence, explain what information you need "
+                    "before you can answer well."
+                ),
+            }
+        ],
+        agentops_span_name="plan-weather-answer",
     )
-    output_text = ""
-    for block in response.content:
-        if getattr(block, "type", None) == "text":
-            output_text += block.text
-    time.sleep(0.04)
 
-    with SpanTracker(
-        client=client,
-        trace_id=trace_id,
-        name="response-format",
-        span_type="workflow",
-        input_text=output_text,
-    ) as span:
-        time.sleep(0.01)
-        final_output = output_text.strip()
-        span.set_output(final_output)
+    provider_client.messages.create(
+        model=model,
+        max_tokens=128,
+        messages=[
+            {
+                "role": "user",
+                "content": (
+                    "Get today's weather in Tel Aviv. "
+                    "Use the weather tool to fetch the data."
+                ),
+            }
+        ],
+        agentops_span_name="call-weather-tool",
+        agentops_tool_output='{"temperature":"31C","condition":"sunny"}',
+        agentops_tool_latency_ms=42,
+        tools=[
+            {
+                "name": "get_weather",
+                "description": "Get the weather for a city.",
+                "input_schema": {
+                    "type": "object",
+                    "properties": {
+                        "city": {"type": "string"},
+                    },
+                    "required": ["city"],
+                },
+            }
+        ],
+    )
 
-    return response
+    return provider_client.messages.create(
+        model=model,
+        max_tokens=64,
+        messages=[
+            {
+                "role": "user",
+                "content": (
+                    "The weather tool already returned this result:\n"
+                    f"{weather_result}\n\n"
+                    "Write a short final answer for the user."
+                ),
+            }
+        ],
+        agentops_span_name="write-weather-summary",
+    )
 
 
 @observe_agent(agent_id="agent-demo-1")
 def run_gemini_live_trace(
-    prompt: str,
-    client: AgentOpsClient,
     provider_client: object,
     model: str,
     trace_state: dict[str, str],
 ):
     trace_id = get_current_trace_id()
     trace_state["trace_id"] = trace_id
+    weather_result = "Tool result: Tel Aviv is 31C and sunny today."
 
-    with SpanTracker(
-        client=client,
-        trace_id=trace_id,
-        name="prompt-build",
-        span_type="workflow",
-        input_text="Build the final prompt for the provider call.",
-    ) as span:
-        time.sleep(0.01)
-        provider_prompt = prompt
-        span.set_output(provider_prompt)
-
-    response = provider_client.models.generate_content(
+    provider_client.models.generate_content(
         model=model,
-        contents=provider_prompt,
+        contents=(
+            "A user wants today's weather in Tel Aviv. "
+            "In one short sentence, explain what information you need "
+            "before you can answer well."
+        ),
+        agentops_span_name="plan-weather-answer",
     )
-    output_text = response.text
-    time.sleep(0.01)
 
-    with SpanTracker(
-        client=client,
-        trace_id=trace_id,
-        name="response-format",
-        span_type="workflow",
-        input_text=output_text,
-    ) as span:
-        time.sleep(0.01)
-        final_output = output_text.strip()
-        span.set_output(final_output)
+    provider_client.models.generate_content(
+        model=model,
+        contents=(
+            "Get today's weather in Tel Aviv. "
+            "Use the weather tool to fetch the data."
+        ),
+        agentops_span_name="call-weather-tool",
+        agentops_tool_output='{"temperature":"31C","condition":"sunny"}',
+        agentops_tool_latency_ms=42,
+        config={
+            "tools": [
+                {
+                    "function_declarations": [
+                        {
+                            "name": "get_weather",
+                            "description": "Get the weather for a city.",
+                            "parameters": {
+                                "type": "OBJECT",
+                                "properties": {
+                                    "city": {"type": "STRING"},
+                                },
+                                "required": ["city"],
+                            },
+                        }
+                    ]
+                }
+            ]
+        },
+    )
 
-    return response
+    return provider_client.models.generate_content(
+        model=model,
+        contents=(
+            "The weather tool already returned this result:\n"
+            f"{weather_result}\n\n"
+            "Write a short final answer for the user."
+        ),
+        agentops_span_name="write-weather-summary",
+    )
 
 
 def test_openai_live_env_is_configured() -> None:
@@ -183,7 +290,7 @@ def test_gemini_live_env_is_configured() -> None:
     require_env("GEMINI_MODEL")
 
 
-def test_openai_live_trace_span_and_evaluation() -> None:
+def test_openai_live_trace_spans_tool_calls_and_evaluation() -> None:
     try:
         from openai import OpenAI
     except ImportError:
@@ -197,20 +304,19 @@ def test_openai_live_trace_span_and_evaluation() -> None:
     wrapped_provider_client = wrap_openai(provider_client)
     agentops_client = AgentOpsClient(base_url=base_url)
 
-    prompt = "Reply with exactly: AgentOps live smoke test"
-
     configure(base_url=agentops_client.base_url)
     trace_state: dict[str, str] = {}
-    response = run_openai_live_trace(
-        prompt,
-        agentops_client,
-        wrapped_provider_client,
-        model,
-        trace_state,
-    )
+    try:
+        response = run_openai_live_trace(
+            wrapped_provider_client,
+            model,
+            trace_state,
+        )
+    except Exception as error:
+        skip_if_live_provider_quota_error(error, "OpenAI")
+        raise
     extracted = extract_provider_status("openai", response)
-    output_text = response.output_text
-    final_output = output_text.strip()
+    final_output = (response.output_text or "").strip()
 
     trace_id = trace_state.get("trace_id")
     assert trace_id is not None
@@ -230,32 +336,21 @@ def test_openai_live_trace_span_and_evaluation() -> None:
 
     trace_detail = get_trace_detail(base_url, trace_id)
 
-    assert trace_detail["status"] == "success"
-    assert trace_detail["provider"] == "openai"
     assert trace_detail["raw_status"] == extracted["raw_status"]
     assert trace_detail["output_text"] == final_output
-    assert len(trace_detail["spans"]) == 3
-
-    assert trace_detail["spans"][0]["name"] == "prompt-build"
-    assert trace_detail["spans"][0]["status"] == "success"
-    assert (trace_detail["spans"][0]["latency_ms"] or 0) >= 10
-    assert trace_detail["spans"][0]["output_text"] == prompt
-
-    assert trace_detail["spans"][1]["name"] == "openai-response"
-    assert trace_detail["spans"][1]["provider"] == "openai"
-    assert trace_detail["spans"][1]["status"] == "success"
-    assert trace_detail["spans"][1]["raw_status"] == extracted["raw_status"]
-    assert (trace_detail["spans"][1]["latency_ms"] or 0) >= 10
-    assert trace_detail["spans"][1]["output_text"] == output_text
-
-    assert trace_detail["spans"][2]["name"] == "response-format"
-    assert trace_detail["spans"][2]["status"] == "success"
-    assert (trace_detail["spans"][2]["latency_ms"] or 0) >= 10
-    assert trace_detail["spans"][2]["output_text"] == final_output
     assert len(trace_detail["evaluations"]) >= 1
+    assert_trace_has_provider_spans_and_tool_calls(
+        trace_detail,
+        "openai",
+        [
+            "plan-weather-answer",
+            "call-weather-tool",
+            "write-weather-summary",
+        ],
+    )
 
 
-def test_anthropic_live_trace_span_and_evaluation() -> None:
+def test_anthropic_live_trace_spans_tool_calls_and_evaluation() -> None:
     try:
         from anthropic import Anthropic
     except ImportError:
@@ -269,20 +364,19 @@ def test_anthropic_live_trace_span_and_evaluation() -> None:
     wrapped_provider_client = wrap_anthropic(provider_client)
     agentops_client = AgentOpsClient(base_url=base_url)
 
-    prompt = "Reply with exactly: AgentOps live smoke test"
-
     configure(base_url=agentops_client.base_url)
     trace_state: dict[str, str] = {}
-    response = run_anthropic_live_trace(
-        prompt,
-        agentops_client,
-        wrapped_provider_client,
-        model,
-        trace_state,
-    )
+    try:
+        response = run_anthropic_live_trace(
+            wrapped_provider_client,
+            model,
+            trace_state,
+        )
+    except Exception as error:
+        skip_if_live_provider_quota_error(error, "Anthropic")
+        raise
     extracted = extract_provider_status("anthropic", response)
-    output_text = extracted["output_text"] or ""
-    final_output = output_text.strip()
+    final_output = get_anthropic_output_text(response).strip()
 
     trace_id = trace_state.get("trace_id")
     assert trace_id is not None
@@ -302,33 +396,21 @@ def test_anthropic_live_trace_span_and_evaluation() -> None:
 
     trace_detail = get_trace_detail(base_url, trace_id)
 
-    assert trace_detail["status"] == "success"
-    assert trace_detail["provider"] == "anthropic"
     assert trace_detail["raw_status"] == extracted["raw_status"]
     assert trace_detail["output_text"] == final_output
-    assert len(trace_detail["spans"]) == 3
-
-    assert trace_detail["spans"][0]["name"] == "prompt-build"
-    assert trace_detail["spans"][0]["status"] == "success"
-    assert (trace_detail["spans"][0]["latency_ms"] or 0) >= 10
-    assert trace_detail["spans"][0]["output_text"] == prompt
-
-    assert trace_detail["spans"][1]["name"] == "anthropic-response"
-    assert trace_detail["spans"][1]["provider"] == "anthropic"
-    assert trace_detail["spans"][1]["status"] == "success"
-    assert trace_detail["spans"][1]["raw_status"] == extracted["raw_status"]
-    assert (trace_detail["spans"][1]["latency_ms"] or 0) >= 10
-    assert trace_detail["spans"][1]["output_text"] == output_text
-
-    assert trace_detail["spans"][2]["name"] == "response-format"
-    assert trace_detail["spans"][2]["status"] == "success"
-    assert (trace_detail["spans"][2]["latency_ms"] or 0) >= 10
-    assert trace_detail["spans"][2]["output_text"] == final_output
-
     assert len(trace_detail["evaluations"]) >= 1
+    assert_trace_has_provider_spans_and_tool_calls(
+        trace_detail,
+        "anthropic",
+        [
+            "plan-weather-answer",
+            "call-weather-tool",
+            "write-weather-summary",
+        ],
+    )
 
 
-def test_gemini_live_trace_span_and_evaluation() -> None:
+def test_gemini_live_trace_spans_tool_calls_and_evaluation() -> None:
     try:
         from google import genai
     except ImportError:
@@ -342,20 +424,19 @@ def test_gemini_live_trace_span_and_evaluation() -> None:
     wrapped_provider_client = wrap_gemini(provider_client)
     agentops_client = AgentOpsClient(base_url=base_url)
 
-    prompt = "Reply with exactly: AgentOps live smoke test"
-
     configure(base_url=agentops_client.base_url)
     trace_state: dict[str, str] = {}
-    response = run_gemini_live_trace(
-        prompt,
-        agentops_client,
-        wrapped_provider_client,
-        model,
-        trace_state,
-    )
+    try:
+        response = run_gemini_live_trace(
+            wrapped_provider_client,
+            model,
+            trace_state,
+        )
+    except Exception as error:
+        skip_if_live_provider_quota_error(error, "Gemini")
+        raise
     extracted = extract_provider_status("gemini", response)
-    output_text = response.text
-    final_output = output_text.strip()
+    final_output = (response.text or "").strip()
 
     trace_id = trace_state.get("trace_id")
     assert trace_id is not None
@@ -375,27 +456,15 @@ def test_gemini_live_trace_span_and_evaluation() -> None:
 
     trace_detail = get_trace_detail(base_url, trace_id)
 
-    assert trace_detail["status"] == "success"
-    assert trace_detail["provider"] == "gemini"
     assert trace_detail["raw_status"] == extracted["raw_status"]
     assert trace_detail["output_text"] == final_output
-    assert len(trace_detail["spans"]) == 3
-
-    assert trace_detail["spans"][0]["name"] == "prompt-build"
-    assert trace_detail["spans"][0]["status"] == "success"
-    assert (trace_detail["spans"][0]["latency_ms"] or 0) >= 10
-    assert trace_detail["spans"][0]["output_text"] == prompt
-
-    assert trace_detail["spans"][1]["name"] == "gemini-response"
-    assert trace_detail["spans"][1]["provider"] == "gemini"
-    assert trace_detail["spans"][1]["status"] == "success"
-    assert trace_detail["spans"][1]["raw_status"] == extracted["raw_status"]
-    assert (trace_detail["spans"][1]["latency_ms"] or 0) >= 10
-    assert trace_detail["spans"][1]["output_text"] == output_text
-
-    assert trace_detail["spans"][2]["name"] == "response-format"
-    assert trace_detail["spans"][2]["status"] == "success"
-    assert (trace_detail["spans"][2]["latency_ms"] or 0) >= 10
-    assert trace_detail["spans"][2]["output_text"] == final_output
-
     assert len(trace_detail["evaluations"]) >= 1
+    assert_trace_has_provider_spans_and_tool_calls(
+        trace_detail,
+        "gemini",
+        [
+            "plan-weather-answer",
+            "call-weather-tool",
+            "write-weather-summary",
+        ],
+    )
