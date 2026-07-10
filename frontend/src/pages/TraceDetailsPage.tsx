@@ -173,13 +173,14 @@ export function TraceDetailsPage() {
     tone: "blue" as const,
     icon: <Sparkles className="h-4 w-4" />,
   }));
+  const toolCalls = trace.tool_calls ?? [];
 
   const spanIndexById = new Map(
     trace.spans.map((span, index) => [span.id, index] as const),
   );
-  const toolCallsBySpanId = new Map<string, typeof trace.tool_calls>();
+  const toolCallsBySpanId = new Map<string, typeof toolCalls>();
 
-  for (const toolCall of trace.tool_calls) {
+  for (const toolCall of toolCalls) {
     if (!toolCall.span_id) {
       continue;
     }
