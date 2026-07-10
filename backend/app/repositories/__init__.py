@@ -34,6 +34,10 @@ from app.repositories.settings_repository import (
     create_settings_preference,
     update_settings_preference,
 )
+from app.repositories.tool_call_repository import (
+    create_tool_call,
+    list_tool_calls_by_trace_id,
+)
 
 __all__ = [
     "get_agent_by_id",
@@ -59,4 +63,6 @@ __all__ = [
     "update_settings_preference",
     "DemoDataCounts",
     "get_demo_data_counts",
+    "create_tool_call",
+    "list_tool_calls_by_trace_id",
 ]

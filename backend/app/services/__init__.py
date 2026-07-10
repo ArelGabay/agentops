@@ -9,6 +9,7 @@ from app.services.dashboard_service import get_dashboard_summary
 from app.services.settings_service import get_settings_summary, save_settings_preferences
 from app.services.demo_seed_service import DemoSeedSummary, seed_demo_data
 from app.services.agent_service import get_agents_summary
+from app.services.tool_call_service import ingest_tool_call, get_tool_calls_for_trace
 
 __all__ = [
     "get_health_status",
@@ -27,4 +28,6 @@ __all__ = [
     "DemoSeedSummary",
     "seed_demo_data",
     "DemoSeedResetRequiredError",
+    "ingest_tool_call",
+    "get_tool_calls_for_trace",
 ]

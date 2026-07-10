@@ -3,7 +3,7 @@ from datetime import UTC, datetime, timedelta
 from fastapi.testclient import TestClient
 from sqlalchemy.orm import Session
 
-from app.models import Agent, Span, Trace
+from app.models import Agent, Span, ToolCall, Trace
 
 
 STARTED_AT_DATETIME = datetime.now(UTC) - timedelta(days=1)
@@ -321,6 +321,73 @@ def test_create_span_returns_404_when_trace_is_missing(
 
     assert response.status_code == 404
     assert response.json() == {"detail": "Trace not found"}
+
+
+def test_create_tool_call_returns_201_when_trace_exists(
+    client: TestClient,
+    db_session: Session,
+) -> None:
+    seed_trace(db_session)
+
+    response = client.post(
+        "/tool-calls",
+        json={
+            "trace_id": "trace-test",
+            "tool_name": "get_weather",
+            "status": "success",
+            "input_payload": '{"city":"Tel Aviv"}',
+            "output_payload": '{"temperature":31}',
+            "latency_ms": 220,
+        },
+    )
+
+    assert response.status_code == 201
+    data = response.json()
+    assert data["trace_id"] == "trace-test"
+    assert data["tool_name"] == "get_weather"
+    assert data["status"] == "success"
+    assert data["input_payload"] == '{"city":"Tel Aviv"}'
+    assert data["output_payload"] == '{"temperature":31}'
+    assert data["latency_ms"] == 220
+
+    created_tool_call = (
+        db_session.query(ToolCall)
+        .filter(ToolCall.id == data["id"])
+        .one()
+    )
+    assert created_tool_call.trace_id == "trace-test"
+    assert created_tool_call.tool_name == "get_weather"
+    assert created_tool_call.status == "success"
+
+
+def test_get_trace_detail_returns_tool_calls(
+    client: TestClient,
+    db_session: Session,
+) -> None:
+    seed_trace(db_session)
+
+    tool_call = ToolCall(
+        trace_id="trace-test",
+        tool_name="get_weather",
+        status="success",
+        input_payload='{"city":"Tel Aviv"}',
+        output_payload='{"temperature":31}',
+        latency_ms=220,
+    )
+    db_session.add(tool_call)
+    db_session.commit()
+
+    response = client.get("/traces/trace-test")
+
+    assert response.status_code == 200
+    data = response.json()
+    assert "tool_calls" in data
+    assert len(data["tool_calls"]) == 1
+    assert data["tool_calls"][0]["tool_name"] == "get_weather"
+    assert data["tool_calls"][0]["status"] == "success"
+    assert data["tool_calls"][0]["input_payload"] == '{"city":"Tel Aviv"}'
+    assert data["tool_calls"][0]["output_payload"] == '{"temperature":31}'
+    assert data["tool_calls"][0]["latency_ms"] == 220
 
 
 def test_create_evaluation_returns_201_when_trace_exists(

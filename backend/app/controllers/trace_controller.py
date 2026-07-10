@@ -58,7 +58,7 @@ def list_traces_controller(db: Session, limit: int = 25) -> list[TraceListRespon
 
 
 def get_trace_detail_controller(db: Session, trace_id: str) -> TraceDetailResponse:
-    trace, spans, evaluations = get_trace_detail(db, trace_id)
+    trace, spans, evaluations, tool_calls = get_trace_detail(db, trace_id)
 
     if trace is None:
         # Once the service says the trace is missing, the controller owns the
@@ -76,4 +76,5 @@ def get_trace_detail_controller(db: Session, trace_id: str) -> TraceDetailRespon
         **trace_response.model_dump(),
         spans=spans,
         evaluations=evaluations,
+        tool_calls=tool_calls,
     )

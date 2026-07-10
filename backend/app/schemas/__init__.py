@@ -31,6 +31,7 @@ from app.schemas.settings_schema import (
     SettingsUnavailableFeatureResponse,
     SettingsSummaryResponse,
 )
+from app.schemas.tool_call_schema import ToolCallCreate, ToolCallResponse
 
 __all__ = [
     "AgentSummaryResponse",
@@ -57,4 +58,6 @@ __all__ = [
     "SettingsPreferencesUpdate",
     "SettingsUnavailableFeatureResponse",
     "SettingsSummaryResponse",
+    "ToolCallCreate",
+    "ToolCallResponse",
 ]

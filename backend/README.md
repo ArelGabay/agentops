@@ -182,7 +182,7 @@ Recent traces:
 curl "http://127.0.0.1:8000/traces?limit=25"
 ```
 
-Trace detail with spans and evaluations:
+Trace detail with spans, tool calls, and evaluations:
 
 ```bash
 curl http://127.0.0.1:8000/traces/<trace-id>

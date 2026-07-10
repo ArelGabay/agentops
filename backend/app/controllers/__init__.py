@@ -18,6 +18,7 @@ from app.controllers.settings_controller import (
     update_settings_preferences_controller,
 )
 from app.controllers.agent_controller import get_agents_summary_controller
+from app.controllers.tool_call_controller import create_tool_call_controller
 
 __all__ = [
     "health_check",
@@ -32,4 +33,5 @@ __all__ = [
     "get_agents_summary_controller",
     "get_settings_summary_controller",
     "update_settings_preferences_controller",
+    "create_tool_call_controller",
 ]

@@ -1,6 +1,6 @@
 from sqlalchemy.orm import Session
 
-from app.models import Evaluation, Span, Trace
+from app.models import Evaluation, Span, ToolCall, Trace
 from app.repositories import (
     create_trace,
     update_trace,
@@ -9,6 +9,7 @@ from app.repositories import (
     list_evaluations_by_trace_id,
     list_spans_by_trace_id,
     list_traces,
+    list_tool_calls_by_trace_id
 )
 from app.schemas import TraceCreate, TraceUpdate
 from app.services.errors import ResourceNotFoundError
@@ -46,16 +47,17 @@ def get_recent_traces(db: Session, limit: int = 25) -> list[Trace]:
 def get_trace_detail(
     db: Session,
     trace_id: str,
-) -> tuple[Trace | None, list[Span], list[Evaluation]]:
+) -> tuple[Trace | None, list[Span], list[Evaluation], list[ToolCall]]:
     # We fetch the main trace first because spans and evaluations only
     # make sense if the trace itself exists.
     trace = get_trace_by_id(db, trace_id)
     if trace is None:
-        return None, [], []
+        return None, [], [], []
 
     # Once the trace exists, collect its related spans and evaluations
     # so the detail view can return everything together.
     spans = list_spans_by_trace_id(db, trace_id)
     evaluations = list_evaluations_by_trace_id(db, trace_id)
+    tool_calls = list_tool_calls_by_trace_id(db, trace_id)
 
-    return trace, spans, evaluations
+    return trace, spans, evaluations, tool_calls

@@ -175,13 +175,18 @@ The live smoke tests verify that the SDK can:
 
 - make a real provider call
 - create a trace before nested spans begin
+- create multiple provider-call spans inside one trace
 - store provider-aware `raw_status`
 - store normalized AgentOps `status`
 - store provider-aware `total_tokens`
 - store provider-aware `total_cost`
 - preserve the provider name on trace and span records
+- attach tool calls to the provider span that requested them
+- store tool-call input, output, and duration in the trace details flow
 
 If a provider model is not in the local pricing table yet, cost falls back to `None` while status, raw status, output, and tokens still continue to work.
+
+If a live provider account is temporarily quota-limited, the live smoke test skips that provider instead of failing the full local verification flow.
 
 This is the release-quality verification path for the current SDK surface.
 

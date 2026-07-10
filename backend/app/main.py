@@ -9,6 +9,7 @@ from app.routes import (
     span_router,
     trace_router,
     settings_router,
+    tool_call_router,
 )
 
 # This file builds the FastAPI app and registers the API routes.
@@ -32,5 +33,6 @@ app.include_router(dashboard_router)
 app.include_router(agent_router)
 app.include_router(trace_router)
 app.include_router(span_router)
+app.include_router(tool_call_router)
 app.include_router(evaluation_router)
 app.include_router(settings_router)

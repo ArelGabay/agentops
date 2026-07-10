@@ -84,6 +84,10 @@ function formatCurrency(value: string | null) {
   return `$${Number(value).toFixed(2)}`;
 }
 
+function getSpanDisplayName(name: string) {
+  return name;
+}
+
 function TextBlock({
   title,
   value,
@@ -170,6 +174,21 @@ export function TraceDetailsPage() {
     icon: <Sparkles className="h-4 w-4" />,
   }));
 
+  const spanIndexById = new Map(
+    trace.spans.map((span, index) => [span.id, index] as const),
+  );
+  const toolCallsBySpanId = new Map<string, typeof trace.tool_calls>();
+
+  for (const toolCall of trace.tool_calls) {
+    if (!toolCall.span_id) {
+      continue;
+    }
+
+    const spanToolCalls = toolCallsBySpanId.get(toolCall.span_id) ?? [];
+    spanToolCalls.push(toolCall);
+    toolCallsBySpanId.set(toolCall.span_id, spanToolCalls);
+  }
+
   const selectedSpan =
     selectedSpanId === null
       ? null
@@ -204,7 +223,10 @@ export function TraceDetailsPage() {
         { label: "Ended", value: formatDateTime(selectedSpan.ended_at) },
         { label: "Created", value: formatDateTime(selectedSpan.created_at) },
         { label: "Duration", value: formatLatency(selectedSpan.latency_ms) },
-        { label: "Total Tokens", value: formatNumber(selectedSpan.total_tokens) },
+        {
+          label: "Total Tokens",
+          value: formatNumber(selectedSpan.total_tokens),
+        },
         { label: "Total Cost", value: formatCurrency(selectedSpan.total_cost) },
       ]
     : [];
@@ -263,6 +285,10 @@ export function TraceDetailsPage() {
         },
       ]
     : [];
+  const selectedSpanToolCalls = selectedSpan
+    ? (toolCallsBySpanId.get(selectedSpan.id) ?? [])
+    : [];
+  const showSelectedSpanToolCalls = selectedSpanToolCalls.length > 0;
   return (
     <>
       <div className="flex flex-col gap-4 xl:flex-row xl:items-start xl:justify-between">
@@ -323,7 +349,7 @@ export function TraceDetailsPage() {
       </div>
 
       <div className="mt-4 grid gap-4 xl:grid-cols-[minmax(0,1fr)_360px]">
-        <div className="min-w-0">
+        <div className="min-w-0 space-y-4">
           <Card className="overflow-hidden">
             <Tabs
               activeLabel={activeTab}
@@ -372,6 +398,7 @@ export function TraceDetailsPage() {
 
                       {trace.spans.map((span, index) => {
                         const isSelected = selectedSpan?.id === span.id;
+                        const spanToolCalls = toolCallsBySpanId.get(span.id) ?? [];
 
                         return (
                           <button
@@ -387,9 +414,17 @@ export function TraceDetailsPage() {
                             type="button"
                           >
                             <span className="text-slate-500">{index + 1}</span>
-                            <span className="truncate font-medium text-slate-100">
-                              {span.name}
-                            </span>
+                            <div className="min-w-0">
+                              <span className="block truncate font-medium text-slate-100">
+                                {getSpanDisplayName(span.name)}
+                              </span>
+                              {spanToolCalls.length > 0 && (
+                                <span className="mt-1 block text-xs text-slate-500">
+                                  {spanToolCalls.length} tool
+                                  {spanToolCalls.length > 1 ? "s" : ""}
+                                </span>
+                              )}
+                            </div>
                             <span className="whitespace-nowrap text-slate-300">
                               {span.span_type}
                             </span>
@@ -551,6 +586,95 @@ export function TraceDetailsPage() {
               )}
             </div>
           </Card>
+
+          {selectedSpan && showSelectedSpanToolCalls && (
+            <Card>
+              <div className="p-5">
+                <h2 className="mb-5 text-sm font-semibold text-white">
+                  Tool Calls for{" "}
+                  {getSpanDisplayName(selectedSpan.name)}
+                </h2>
+
+                <div className="space-y-3">
+                  {selectedSpanToolCalls.map((toolCall) => {
+                    const spanIndex = toolCall.span_id
+                      ? spanIndexById.get(toolCall.span_id)
+                      : undefined;
+                    const sourceSpan =
+                      toolCall.span_id && spanIndex !== undefined
+                        ? trace.spans[spanIndex]
+                        : null;
+                    const sourceSpanLabel =
+                      sourceSpan && spanIndex !== undefined
+                        ? getSpanDisplayName(sourceSpan.name)
+                        : "Unknown span";
+
+                    return (
+                      <div
+                        className="rounded-lg border border-app-border bg-white/[0.03] p-4"
+                        key={toolCall.id}
+                      >
+                        <div className="flex flex-wrap items-center justify-between gap-3">
+                          <div>
+                            <p className="text-sm font-medium text-slate-100">
+                              {toolCall.tool_name}
+                            </p>
+                            <p className="mt-1 text-xs text-slate-500">
+                              {formatDateTime(toolCall.created_at)}
+                            </p>
+                            <p className="mt-2 text-xs text-slate-400">
+                              From span{" "}
+                              <span className="text-slate-200">
+                                {sourceSpanLabel}
+                              </span>
+                            </p>
+                          </div>
+                          <StatusBadge
+                            status={
+                              toolCall.status as
+                                | "success"
+                                | "error"
+                                | "timeout"
+                                | "in-progress"
+                                | "canceled"
+                            }
+                          />
+                        </div>
+
+                        <div className="mt-4 grid gap-3 text-sm sm:grid-cols-3">
+                          <span className="text-slate-400">
+                            Duration{" "}
+                            <span className="ml-2 text-slate-100">
+                              {formatLatency(toolCall.latency_ms)}
+                            </span>
+                          </span>
+                          <span className="text-slate-400">
+                            Status{" "}
+                            <span className="ml-2 text-slate-100">
+                              {toolCall.status}
+                            </span>
+                          </span>
+                        </div>
+
+                        <div className="mt-4 space-y-4">
+                          <TextBlock
+                            title="Input Payload"
+                            value={toolCall.input_payload}
+                            emptyTitle="No tool input payload available."
+                          />
+                          <TextBlock
+                            title="Output Payload"
+                            value={toolCall.output_payload}
+                            emptyTitle="No tool output payload available."
+                          />
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            </Card>
+          )}
         </div>
 
         <aside className="space-y-4">
@@ -560,7 +684,9 @@ export function TraceDetailsPage() {
                 <div className="flex items-center gap-3">
                   <Sparkles className="h-5 w-5 shrink-0 text-slate-300" />
                   <h2 className="truncate text-sm font-semibold text-white">
-                    {selectedSpan ? selectedSpan.name : "No span selected"}
+                    {selectedSpan
+                      ? getSpanDisplayName(selectedSpan.name)
+                      : "No span selected"}
                   </h2>
                 </div>
 
@@ -599,7 +725,7 @@ export function TraceDetailsPage() {
 
             <div className="p-5">
               {activeSpanTab === "Overview" && (
-                <>
+                <div>
                   <h2 className="mb-4 text-sm font-semibold text-white">
                     Summary
                   </h2>
@@ -608,7 +734,7 @@ export function TraceDetailsPage() {
                   ) : (
                     <EmptyState title="No span summary available." />
                   )}
-                </>
+                </div>
               )}
 
               {activeSpanTab === "Input" && (

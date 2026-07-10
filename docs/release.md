@@ -217,6 +217,8 @@ The trace details page shows:
 - spans table
 - span-level token usage and cost for wrapped provider calls
 - provider names and raw provider statuses where available
+- tool-call cards linked to the span that requested them
+- tool-call input, output, and duration when available
 - selected span details
 - honest empty states for unsupported data
 

@@ -14,31 +14,24 @@ def wrap_openai(client: Any) -> Any:
             return original_create(*args, **kwargs)
         
         agentops_client = get_configured_client()
+        span_name = kwargs.pop("agentops_span_name", "openai-response")
+        tool_output = kwargs.pop("agentops_tool_output", None)
+        tool_latency_ms = kwargs.pop("agentops_tool_latency_ms", None)
         input_text = kwargs.get("input")
         if input_text is not None and not isinstance(input_text, str):
             input_text = repr(input_text)
+        response = None
+        extracted = None
         
         with SpanTracker(
             client=agentops_client,
             trace_id=trace_id,
-            name="openai-response",
+            name=span_name,
             span_type="llm",
             input_text=input_text,
         ) as span:
             response = original_create(*args, **kwargs)
             extracted = extract_provider_status("openai", response)
-
-            setattr(
-                response,
-                "_agentops_telemetry",
-                {
-                    "provider": "openai",
-                    "raw_status": extracted["raw_status"],
-                    "output_text": extracted["output_text"],
-                    "total_tokens": extracted["total_tokens"],
-                    "total_cost": extracted["total_cost"],
-                },
-            )
 
             span.provider = "openai"
             span.raw_status = extracted["raw_status"]
@@ -47,8 +40,34 @@ def wrap_openai(client: Any) -> Any:
 
             if extracted["output_text"] is not None:
                 span.set_output(extracted["output_text"])
-            
-            return response
+
+        if response is None or extracted is None:
+            raise RuntimeError("OpenAI wrapper finished without a response.")
+
+        for tool_call in extracted["tool_calls"]:
+            agentops_client.create_tool_call(
+                trace_id=trace_id,
+                span_id=span.id,
+                tool_name=tool_call["tool_name"],
+                status="success",
+                input_payload=tool_call["input_payload"],
+                output_payload=tool_output,
+                latency_ms=tool_latency_ms,
+            )
+
+        setattr(
+            response,
+            "_agentops_telemetry",
+            {
+                "provider": "openai",
+                "raw_status": extracted["raw_status"],
+                "output_text": extracted["output_text"],
+                "total_tokens": extracted["total_tokens"],
+                "total_cost": extracted["total_cost"],
+            },
+        )
+
+        return response
 
     client.responses.create = wrapped_create
     return client
@@ -63,31 +82,24 @@ def wrap_anthropic(client: Any) -> Any:
             return original_create(*args, **kwargs)
 
         agentops_client = get_configured_client()
+        span_name = kwargs.pop("agentops_span_name", "anthropic-response")
+        tool_output = kwargs.pop("agentops_tool_output", None)
+        tool_latency_ms = kwargs.pop("agentops_tool_latency_ms", None)
         input_text = kwargs.get("messages")
         if input_text is not None and not isinstance(input_text, str):
             input_text = repr(input_text)
+        response = None
+        extracted = None
 
         with SpanTracker(
             client=agentops_client,
             trace_id=trace_id,
-            name="anthropic-response",
+            name=span_name,
             span_type="llm",
             input_text=input_text,
         ) as span:
             response = original_create(*args, **kwargs)
             extracted = extract_provider_status("anthropic", response)
-
-            setattr(
-                response,
-                "_agentops_telemetry",
-                {
-                    "provider": "anthropic",
-                    "raw_status": extracted["raw_status"],
-                    "output_text": extracted["output_text"],
-                    "total_tokens": extracted["total_tokens"],
-                    "total_cost": extracted["total_cost"],
-                },
-            )
 
             span.provider = "anthropic"
             span.raw_status = extracted["raw_status"]
@@ -97,7 +109,33 @@ def wrap_anthropic(client: Any) -> Any:
             if extracted["output_text"] is not None:
                 span.set_output(extracted["output_text"])
 
-            return response
+        if response is None or extracted is None:
+            raise RuntimeError("Anthropic wrapper finished without a response.")
+
+        for tool_call in extracted["tool_calls"]:
+            agentops_client.create_tool_call(
+                trace_id=trace_id,
+                span_id=span.id,
+                tool_name=tool_call["tool_name"],
+                status="success",
+                input_payload=tool_call["input_payload"],
+                output_payload=tool_output,
+                latency_ms=tool_latency_ms,
+            )
+
+        setattr(
+            response,
+            "_agentops_telemetry",
+            {
+                "provider": "anthropic",
+                "raw_status": extracted["raw_status"],
+                "output_text": extracted["output_text"],
+                "total_tokens": extracted["total_tokens"],
+                "total_cost": extracted["total_cost"],
+            },
+        )
+
+        return response
 
     client.messages.create = wrapped_create
     return client
@@ -112,31 +150,24 @@ def wrap_gemini(client: Any) -> Any:
             return original_generate_content(*args, **kwargs)
 
         agentops_client = get_configured_client()
+        span_name = kwargs.pop("agentops_span_name", "gemini-response")
+        tool_output = kwargs.pop("agentops_tool_output", None)
+        tool_latency_ms = kwargs.pop("agentops_tool_latency_ms", None)
         input_text = kwargs.get("contents")
         if input_text is not None and not isinstance(input_text, str):
             input_text = repr(input_text)
+        response = None
+        extracted = None
 
         with SpanTracker(
             client=agentops_client,
             trace_id=trace_id,
-            name="gemini-response",
+            name=span_name,
             span_type="llm",
             input_text=input_text,
         ) as span:
             response = original_generate_content(*args, **kwargs)
             extracted = extract_provider_status("gemini", response)
-
-            setattr(
-                response,
-                "_agentops_telemetry",
-                {
-                    "provider": "gemini",
-                    "raw_status": extracted["raw_status"],
-                    "output_text": extracted["output_text"],
-                    "total_tokens": extracted["total_tokens"],
-                    "total_cost": extracted["total_cost"],
-                },
-            )
 
             span.provider = "gemini"
             span.raw_status = extracted["raw_status"]
@@ -146,7 +177,33 @@ def wrap_gemini(client: Any) -> Any:
             if extracted["output_text"] is not None:
                 span.set_output(extracted["output_text"])
 
-            return response
+        if response is None or extracted is None:
+            raise RuntimeError("Gemini wrapper finished without a response.")
+
+        for tool_call in extracted["tool_calls"]:
+            agentops_client.create_tool_call(
+                trace_id=trace_id,
+                span_id=span.id,
+                tool_name=tool_call["tool_name"],
+                status="success",
+                input_payload=tool_call["input_payload"],
+                output_payload=tool_output,
+                latency_ms=tool_latency_ms,
+            )
+
+        setattr(
+            response,
+            "_agentops_telemetry",
+            {
+                "provider": "gemini",
+                "raw_status": extracted["raw_status"],
+                "output_text": extracted["output_text"],
+                "total_tokens": extracted["total_tokens"],
+                "total_cost": extracted["total_cost"],
+            },
+        )
+
+        return response
 
     client.models.generate_content = wrapped_generate_content
     return client
