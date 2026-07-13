@@ -35,8 +35,23 @@ class SpanTracker:
         self.response: dict[str, Any] | None = None
 
     def __enter__(self) -> Self:
-        # The span timing window starts when the wrapped code block begins.
+        # The span is created as soon as the block starts so nested tool
+        # tracking can attach to a real span id while work is still running.
         self.started_at = utc_now()
+
+        initial_status = "in-progress"
+        initial_raw_status = self.raw_status if self.provider and self.raw_status else None
+
+        self.response = self.client.create_span(
+            trace_id=self.trace_id,
+            name=self.name,
+            span_type=self.span_type,
+            provider=self.provider,
+            status=initial_status,
+            raw_status=initial_raw_status,
+            input_text=self.input_text,
+            started_at=to_iso(self.started_at),
+        )
         return self
 
     def __exit__(
@@ -60,11 +75,14 @@ class SpanTracker:
             status = "success"
             raw_status = None
 
-        # The tracker sends one final span payload when the context block ends.
-        self.response = self.client.create_span(
-            trace_id=self.trace_id,
-            name=self.name,
-            span_type=self.span_type,
+        span_id = self.id
+        if span_id is None:
+            raise RuntimeError("Span id is missing before span finalization.")
+
+        # The tracker now finishes the span by updating the row that was
+        # created on entry instead of creating a second span record.
+        self.response = self.client.update_span(
+            span_id,
             provider=self.provider,
             status=status,
             raw_status=raw_status,
@@ -73,7 +91,6 @@ class SpanTracker:
             total_tokens=self.total_tokens,
             total_cost=self.total_cost,
             latency_ms=latency_ms(self.started_at, self.ended_at),
-            started_at=to_iso(self.started_at),
             ended_at=to_iso(self.ended_at),
         )
 

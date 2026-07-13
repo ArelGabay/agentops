@@ -1,4 +1,5 @@
 import os
+import time
 
 import pytest
 import requests
@@ -9,6 +10,7 @@ from agentops import (
     extract_provider_status,
     get_current_trace_id,
     observe_agent,
+    observe_tool,
     wrap_anthropic,
     wrap_gemini,
     wrap_openai,
@@ -60,7 +62,7 @@ def assert_trace_has_provider_spans_and_tool_calls(
     assert trace_detail["status"] == "success"
     assert trace_detail["provider"] == provider
     assert len(trace_detail["spans"]) == 3
-    assert len(trace_detail["tool_calls"]) >= 1
+    assert len(trace_detail["tool_calls"]) >= 2
 
     actual_span_names = [span["name"] for span in trace_detail["spans"]]
     assert actual_span_names == span_names
@@ -70,12 +72,32 @@ def assert_trace_has_provider_spans_and_tool_calls(
         assert span["status"] == "success"
         assert (span["latency_ms"] or 0) >= 0
 
-    tool_call = trace_detail["tool_calls"][0]
-    assert tool_call["tool_name"] == "get_weather"
-    assert tool_call["status"] == "success"
-    assert tool_call["input_payload"] is not None
-    assert tool_call["output_payload"] == '{"temperature":"31C","condition":"sunny"}'
-    assert tool_call["latency_ms"] == 42
+    observed_tool_call = next(
+        tool_call
+        for tool_call in trace_detail["tool_calls"]
+        if tool_call["tool_name"] == "get_weather"
+        and tool_call["input_payload"] == "kwargs={'city': 'Tel Aviv'}"
+    )
+    assert observed_tool_call["status"] == "success"
+    assert observed_tool_call["output_payload"] == '{"temperature":"31C","condition":"sunny"}'
+    assert (observed_tool_call["latency_ms"] or 0) >= 0
+
+    provider_tool_call = next(
+        tool_call
+        for tool_call in trace_detail["tool_calls"]
+        if tool_call["tool_name"] == "get_weather"
+        and tool_call["input_payload"] != "kwargs={'city': 'Tel Aviv'}"
+    )
+    assert provider_tool_call["status"] == "success"
+    assert provider_tool_call["input_payload"] is not None
+    assert provider_tool_call["output_payload"] == '{"temperature":"31C","condition":"sunny"}'
+
+
+@observe_tool(name="get_weather")
+def get_weather(city: str) -> str:
+    _ = city
+    time.sleep(0.1)
+    return '{"temperature":"31C","condition":"sunny"}'
 
 
 @observe_agent(agent_id="agent-demo-1")
@@ -86,7 +108,7 @@ def run_openai_live_trace(
 ):
     trace_id = get_current_trace_id()
     trace_state["trace_id"] = trace_id
-    weather_result = "Tool result: Tel Aviv is 31C and sunny today."
+    weather_payload = get_weather(city="Tel Aviv")
 
     provider_client.responses.create(
         model=model,
@@ -106,7 +128,6 @@ def run_openai_live_trace(
         ),
         agentops_span_name="call-weather-tool",
         agentops_tool_output='{"temperature":"31C","condition":"sunny"}',
-        agentops_tool_latency_ms=42,
         tools=[
             {
                 "type": "function",
@@ -131,7 +152,7 @@ def run_openai_live_trace(
         model=model,
         input=(
             "The weather tool already returned this result:\n"
-            f"{weather_result}\n\n"
+            f"{weather_payload}\n\n"
             "Write a short final answer for the user."
         ),
         agentops_span_name="write-weather-summary",
@@ -146,7 +167,7 @@ def run_anthropic_live_trace(
 ):
     trace_id = get_current_trace_id()
     trace_state["trace_id"] = trace_id
-    weather_result = "Tool result: Tel Aviv is 31C and sunny today."
+    weather_payload = get_weather(city="Tel Aviv")
 
     provider_client.messages.create(
         model=model,
@@ -178,7 +199,6 @@ def run_anthropic_live_trace(
         ],
         agentops_span_name="call-weather-tool",
         agentops_tool_output='{"temperature":"31C","condition":"sunny"}',
-        agentops_tool_latency_ms=42,
         tools=[
             {
                 "name": "get_weather",
@@ -202,7 +222,7 @@ def run_anthropic_live_trace(
                 "role": "user",
                 "content": (
                     "The weather tool already returned this result:\n"
-                    f"{weather_result}\n\n"
+                    f"{weather_payload}\n\n"
                     "Write a short final answer for the user."
                 ),
             }
@@ -219,7 +239,7 @@ def run_gemini_live_trace(
 ):
     trace_id = get_current_trace_id()
     trace_state["trace_id"] = trace_id
-    weather_result = "Tool result: Tel Aviv is 31C and sunny today."
+    weather_payload = get_weather(city="Tel Aviv")
 
     provider_client.models.generate_content(
         model=model,
@@ -239,7 +259,6 @@ def run_gemini_live_trace(
         ),
         agentops_span_name="call-weather-tool",
         agentops_tool_output='{"temperature":"31C","condition":"sunny"}',
-        agentops_tool_latency_ms=42,
         config={
             "tools": [
                 {
@@ -265,7 +284,7 @@ def run_gemini_live_trace(
         model=model,
         contents=(
             "The weather tool already returned this result:\n"
-            f"{weather_result}\n\n"
+            f"{weather_payload}\n\n"
             "Write a short final answer for the user."
         ),
         agentops_span_name="write-weather-summary",

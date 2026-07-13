@@ -8,6 +8,7 @@ from agentops import (
     configure,
     get_current_trace_id,
     observe_agent,
+    observe_tool,
     wrap_anthropic,
     wrap_gemini,
     wrap_openai,
@@ -31,8 +32,20 @@ class RecordingClient:
         return updated_payload
 
     def create_span(self, **payload: object) -> dict[str, object]:
-        self.spans.append(payload)
-        return {"id": "span-test"}
+        created_payload = {"id": "span-test", **payload}
+        self.spans.append(created_payload)
+        return created_payload
+
+    def update_span(self, span_id: str, **payload: object) -> dict[str, object]:
+        for index, span in enumerate(self.spans):
+            if span.get("id") == span_id:
+                updated_payload = {**span, **payload, "id": span_id}
+                self.spans[index] = updated_payload
+                return updated_payload
+
+        updated_payload = {"id": span_id, **payload}
+        self.spans.append(updated_payload)
+        return updated_payload
     
     def create_tool_call(self, **payload: object) -> dict[str, object]:
         self.tool_calls.append(payload)
@@ -436,6 +449,59 @@ def test_observe_agent_creates_and_updates_a_trace() -> None:
     assert recording_client.traces[1]["output_text"] == "final answer"
 
 
+def test_observe_tool_creates_tool_call_inside_observed_trace() -> None:
+    reset_agentops_config()
+    recording_client = RecordingClient()
+    agentops_config._default_client = recording_client
+
+    @observe_tool(name="get_weather")
+    def get_weather(city: str) -> str:
+        return "31C and sunny"
+
+    @observe_agent(agent_id="agent-test")
+    def run_agent() -> str:
+        return get_weather("Tel Aviv")
+
+    result = run_agent()
+
+    assert result == "31C and sunny"
+    assert len(recording_client.tool_calls) == 1
+    assert recording_client.tool_calls[0]["trace_id"] == "trace-test"
+    assert recording_client.tool_calls[0]["span_id"] is None
+    assert recording_client.tool_calls[0]["tool_name"] == "get_weather"
+    assert recording_client.tool_calls[0]["status"] == "success"
+    assert recording_client.tool_calls[0]["input_payload"] == "args=('Tel Aviv',)"
+    assert recording_client.tool_calls[0]["output_payload"] == "31C and sunny"
+    assert isinstance(recording_client.tool_calls[0]["latency_ms"], int)
+
+
+def test_observe_tool_marks_tool_call_as_error_when_tool_fails() -> None:
+    reset_agentops_config()
+    recording_client = RecordingClient()
+    agentops_config._default_client = recording_client
+
+    @observe_tool(name="get_weather")
+    def get_weather(city: str) -> str:
+        raise RuntimeError("weather api failed")
+
+    @observe_agent(agent_id="agent-test")
+    def run_agent() -> str:
+        return get_weather("Tel Aviv")
+
+    with pytest.raises(RuntimeError) as error:
+        run_agent()
+
+    assert "weather api failed" in str(error.value)
+    assert len(recording_client.tool_calls) == 1
+    assert recording_client.tool_calls[0]["trace_id"] == "trace-test"
+    assert recording_client.tool_calls[0]["span_id"] is None
+    assert recording_client.tool_calls[0]["tool_name"] == "get_weather"
+    assert recording_client.tool_calls[0]["status"] == "error"
+    assert recording_client.tool_calls[0]["input_payload"] == "args=('Tel Aviv',)"
+    assert recording_client.tool_calls[0]["output_payload"] == "weather api failed"
+    assert isinstance(recording_client.tool_calls[0]["latency_ms"], int)
+
+
 def test_observe_agent_auto_captures_openai_response_fields() -> None:
     reset_agentops_config()
     recording_client = RecordingClient()
@@ -535,6 +601,42 @@ def test_wrap_openai_creates_span_inside_observed_trace() -> None:
             "input": "hello",
         }
     ]
+
+
+def test_observe_tool_runs_in_trace_before_provider_span_starts() -> None:
+    reset_agentops_config()
+    recording_client = RecordingClient()
+    agentops_config._default_client = recording_client
+
+    response = FakeOpenAIResponse(
+        status="completed",
+        output_text="final answer",
+        input_tokens=120,
+        output_tokens=80,
+    )
+    client = FakeWrappedOpenAIClient(response)
+    wrapped_client = wrap_openai(client)
+
+    @observe_tool(name="get_weather")
+    def get_weather(city: str) -> str:
+        return "31C and sunny"
+
+    @observe_agent(agent_id="agent-test")
+    def run_agent() -> FakeOpenAIResponse:
+        weather = get_weather("Tel Aviv")
+        return wrapped_client.responses.create(
+            model="gpt-4.1-mini",
+            input=f"Use this weather data to answer the user: {weather}",
+            agentops_span_name="call-weather-tool",
+        )
+
+    result = run_agent()
+
+    assert result is response
+    assert len(recording_client.spans) == 1
+    assert len(recording_client.tool_calls) == 1
+    assert recording_client.tool_calls[0]["trace_id"] == "trace-test"
+    assert recording_client.tool_calls[0]["span_id"] is None
 
 
 def test_wrap_openai_creates_tool_calls_inside_observed_trace() -> None:
