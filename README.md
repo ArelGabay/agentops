@@ -561,7 +561,7 @@ V3 focuses on making AgentOps much easier to adopt in real apps. The main goal i
 - [x] **Decorator-based trace tracking**
 - [x] **Provider auto-capture for status, tokens, and cost**
 - [x] **Provider wrappers for OpenAI, Anthropic, and Gemini**
-- [ ] **Tool-call capture as a first-class surface**
+- [x] **Tool-call capture as a first-class surface**
 - [ ] **Trace details upgrade**
 - [ ] **Analytics upgrade**
 - [ ] **SDK delivery hardening**
@@ -570,7 +570,7 @@ V3 focuses on making AgentOps much easier to adopt in real apps. The main goal i
 
 V3 stays portfolio-first and locally easy to review. Authentication, billing, and hosted SaaS boundaries remain later work.
 
-Upcoming milestone: **Tool-call capture as a first-class surface**. This step should store the tools the AI chooses, their inputs and outputs, and show them clearly inside trace details. It should also add a real SDK tool wrapper or decorator so user apps can capture actual tool execution input, output, duration, and status instead of relying only on demo or test-only values.
+Upcoming milestone: **Trace details upgrade**. Tool-call capture now exists in the SDK and live smoke coverage, so the next step is to make the trace-details product surface cleaner: clearer grouping between observed tool execution and provider-declared tool usage, better span-level storytelling, and less ambiguity when several tool-related records appear in one trace.
 
 ## Project Philosophy
 

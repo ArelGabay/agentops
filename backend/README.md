@@ -124,6 +124,8 @@ curl -X PATCH http://127.0.0.1:8000/traces/<trace-id> \
 
 Create a span with `POST /spans`.
 
+Update an existing span with `PATCH /spans/{span_id}`.
+
 The request must reference an existing `trace_id` from the `traces` table.
 
 Span ingestion follows the same status behavior as traces: common provider aliases are normalized, while the original incoming value is preserved in `raw_status`.
@@ -233,8 +235,8 @@ The local Python SDK lives under `sdk/agentops`.
 
 It currently supports:
 
-- `AgentOpsClient` for `POST /traces`, `POST /spans`, and `POST /evaluations`
-- `configure(...)`, `observe_agent(...)`, and `get_current_trace_id()` for the main trace flow
+- `AgentOpsClient` for `POST /traces`, `POST /spans`, `PATCH /spans/{id}`, and `POST /evaluations`
+- `configure(...)`, `observe_agent(...)`, `observe_tool(...)`, and `get_current_trace_id()` for the main trace flow
 - `wrap_openai(...)`, `wrap_anthropic(...)`, and `wrap_gemini(...)` for auto-created provider spans
 - `SpanTracker` for manual custom steps that are not provider SDK calls
 - an optional LangChain callback integration

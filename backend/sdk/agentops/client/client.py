@@ -21,6 +21,9 @@ class AgentOpsClient:
     def create_span(self, **payload: Any) -> dict[str, Any]:
         return self._post("/spans", payload)
     
+    def update_span(self, span_id: str, **payload: Any) -> dict[str, Any]:
+        return self._patch(f"/spans/{span_id}", payload)
+    
     def create_tool_call(self, **payload: Any) -> dict[str, Any]:
         return self._post("/tool-calls", payload)
 

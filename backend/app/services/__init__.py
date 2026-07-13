@@ -3,7 +3,7 @@
 from app.services.health_service import get_health_status
 from app.services.errors import ResourceNotFoundError, DemoSeedResetRequiredError
 from app.services.evaluation_service import get_recent_evaluations, ingest_evaluation
-from app.services.span_service import ingest_span
+from app.services.span_service import ingest_span, finalize_span
 from app.services.trace_service import get_recent_traces, get_trace_detail, ingest_trace, finalize_trace
 from app.services.dashboard_service import get_dashboard_summary
 from app.services.settings_service import get_settings_summary, save_settings_preferences
@@ -19,6 +19,7 @@ __all__ = [
     "get_trace_detail",
     "ingest_evaluation",
     "ingest_span",
+    "finalize_span",
     "ingest_trace",
     "finalize_trace",
     "get_dashboard_summary",

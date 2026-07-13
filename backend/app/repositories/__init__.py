@@ -9,7 +9,12 @@ from app.repositories.evaluation_repository import (
     list_evaluations,
     list_evaluations_by_trace_id,
 )
-from app.repositories.span_repository import create_span, list_spans_by_trace_id
+from app.repositories.span_repository import (
+    create_span,
+    get_span_by_id,
+    update_span,
+    list_spans_by_trace_id,
+)
 from app.repositories.trace_repository import (
     create_trace,
     update_trace,
@@ -65,4 +70,6 @@ __all__ = [
     "get_demo_data_counts",
     "create_tool_call",
     "list_tool_calls_by_trace_id",
+    "get_span_by_id",
+    "update_span",
 ]

@@ -19,10 +19,9 @@ The SDK observes and reports telemetry. It does not run agents, orchestrate work
 ```python
 from agentops import (
     AgentOpsClient,
-    SpanTracker,
     configure,
-    get_current_trace_id,
     observe_agent,
+    observe_tool,
     wrap_openai,
 )
 from openai import OpenAI
@@ -36,21 +35,16 @@ def lookup_order(order_id: str) -> str:
     return f"Order {order_id} is out for delivery."
 
 
+@observe_tool(name="lookup_order")
+def observed_lookup_order(order_id: str) -> str:
+    # This decorator records the real tool input, output, status, and duration.
+    return lookup_order(order_id)
+
+
 @observe_agent(agent_id="agent-demo-1")
 def run_support_agent(question: str, order_id: str):
     # The decorator creates the trace before this function starts running.
-    trace_id = get_current_trace_id()
-
-    # This span tracks one smaller step inside the trace.
-    with SpanTracker(
-        client=client,
-        trace_id=trace_id,
-        name="Lookup Order",
-        span_type="tool",
-        input_text=order_id,
-    ) as span:
-        order_status = lookup_order(order_id)
-        span.set_output(order_status)
+    order_status = observed_lookup_order(order_id)
 
     # The wrapped OpenAI client creates the provider span automatically.
     response = openai_client.responses.create(
@@ -75,13 +69,12 @@ In this example:
 
 - `configure(...)` sets one shared SDK client for the decorator path
 - `observe_agent(...)` creates the trace before the function runs and finishes it when the function returns
+- `observe_tool(...)` records real tool execution input, output, status, and duration
 - `wrap_openai(...)` turns normal OpenAI calls into auto-recorded provider spans
-- `get_current_trace_id()` lets inner code attach manual spans to the active trace
-- `SpanTracker` is still useful for custom non-provider steps inside the running trace
 - returning the wrapped provider response object lets AgentOps auto-capture output text, raw status, total tokens, and total cost
 - the agent application still owns the actual agent logic, model calls, and workflow steps
 
-Because the trace now exists immediately, custom `SpanTracker` blocks can attach to the live trace id while the agent is still running, while wrapped provider calls create their own spans automatically.
+Because the trace now exists immediately, observed tools can report their real execution while wrapped provider calls create their own spans automatically.
 
 `TraceTracker` still exists for advanced/manual control, but the decorator path is now the main recommended SDK entrypoint.
 
@@ -181,8 +174,8 @@ The live smoke tests verify that the SDK can:
 - store provider-aware `total_tokens`
 - store provider-aware `total_cost`
 - preserve the provider name on trace and span records
-- attach tool calls to the provider span that requested them
-- store tool-call input, output, and duration in the trace details flow
+- record real observed tool input, output, and duration through `observe_tool(...)`
+- attach provider-declared tool calls to the provider span that requested them
 
 If a provider model is not in the local pricing table yet, cost falls back to `None` while status, raw status, output, and tokens still continue to work.
 

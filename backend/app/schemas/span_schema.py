@@ -30,6 +30,24 @@ class SpanCreate(BaseModel):
         return normalize_status_payload(value)
 
 
+class SpanUpdate(BaseModel):
+    provider: str | None = None
+    status: Literal["success", "error", "timeout", "canceled", "in-progress"]
+    raw_status: str | None = None
+
+    input_text: str | None = None
+    output_text: str | None = None
+    latency_ms: int | None = None
+    total_tokens: int | None = None
+    total_cost: float | None = None
+    ended_at: datetime | None = None
+
+    @model_validator(mode="before")
+    @classmethod
+    def normalize_span_status(cls, value: str) -> str:
+        return normalize_status_payload(value)
+
+
 class SpanResponse(BaseModel):
     id: str
     trace_id: str

@@ -7,7 +7,12 @@ from app.schemas.evaluation_schema import (
     EvaluationResponse,
 )
 from app.schemas.health_schema import HealthResponse
-from app.schemas.span_schema import SpanCreate, SpanResponse, SpanReadResponse
+from app.schemas.span_schema import (
+    SpanCreate,
+    SpanUpdate,
+    SpanResponse, 
+    SpanReadResponse,
+)
 from app.schemas.trace_schema import (
     TraceCreate,
     TraceUpdate,
@@ -40,6 +45,7 @@ __all__ = [
     "EvaluationReadResponse",
     "HealthResponse",
     "SpanCreate",
+    "SpanUpdate",
     "SpanResponse",
     "SpanReadResponse",
     "TraceCreate",
