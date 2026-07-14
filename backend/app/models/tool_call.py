@@ -16,6 +16,7 @@ class ToolCall(Base):
     span_id: Mapped[str | None] = mapped_column(ForeignKey("spans.id"), nullable=True)
 
     tool_name: Mapped[str] = mapped_column(String(255), nullable=False)
+    tool_call_source: Mapped[str] = mapped_column(String(50), nullable=False)
     status: Mapped[str] = mapped_column(String(50), nullable=False)
     input_payload: Mapped[str | None] = mapped_column(Text, nullable=True)
     output_payload: Mapped[str | None] = mapped_column(Text, nullable=True)

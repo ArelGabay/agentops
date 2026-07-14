@@ -33,6 +33,7 @@ Completed:
 - Real dashboard range presets for 7, 30, and 90 day observability views
 - Real provider verification for OpenAI, Anthropic, and Gemini through live smoke tests
 - Provider-aware trace/span display in trace details
+- Tool activity split into provider-requested usage and observed tool execution in trace details
 - Tool-call input, output, and duration display in trace details
 
 Not built yet:
@@ -562,7 +563,7 @@ V3 focuses on making AgentOps much easier to adopt in real apps. The main goal i
 - [x] **Provider auto-capture for status, tokens, and cost**
 - [x] **Provider wrappers for OpenAI, Anthropic, and Gemini**
 - [x] **Tool-call capture as a first-class surface**
-- [ ] **Trace details upgrade**
+- [x] **Trace details upgrade**
 - [ ] **Analytics upgrade**
 - [ ] **SDK delivery hardening**
 - [ ] **More framework integrations**
@@ -570,7 +571,7 @@ V3 focuses on making AgentOps much easier to adopt in real apps. The main goal i
 
 V3 stays portfolio-first and locally easy to review. Authentication, billing, and hosted SaaS boundaries remain later work.
 
-Upcoming milestone: **Trace details upgrade**. Tool-call capture now exists in the SDK and live smoke coverage, so the next step is to make the trace-details product surface cleaner: clearer grouping between observed tool execution and provider-declared tool usage, better span-level storytelling, and less ambiguity when several tool-related records appear in one trace.
+Upcoming milestone: **Analytics upgrade**. Trace details now separate provider-declared tool usage from observed tool execution, so the next step is to make the aggregated product views smarter: better analytics for tool activity, richer trace-to-dashboard rollups, and clearer summary signals across larger datasets.
 
 ## Project Philosophy
 

@@ -174,13 +174,16 @@ export function TraceDetailsPage() {
     icon: <Sparkles className="h-4 w-4" />,
   }));
   const toolCalls = trace.tool_calls ?? [];
-
-  const spanIndexById = new Map(
-    trace.spans.map((span, index) => [span.id, index] as const),
+  const observedToolCalls = toolCalls.filter(
+    (toolCall) => toolCall.tool_call_source === "observed",
   );
-  const toolCallsBySpanId = new Map<string, typeof toolCalls>();
+  const providerDeclaredToolCalls = toolCalls.filter(
+    (toolCall) => toolCall.tool_call_source === "provider_declared",
+  );
 
-  for (const toolCall of toolCalls) {
+  const toolCallsBySpanId = new Map<string, typeof providerDeclaredToolCalls>();
+
+  for (const toolCall of providerDeclaredToolCalls) {
     if (!toolCall.span_id) {
       continue;
     }
@@ -289,7 +292,13 @@ export function TraceDetailsPage() {
   const selectedSpanToolCalls = selectedSpan
     ? (toolCallsBySpanId.get(selectedSpan.id) ?? [])
     : [];
-  const showSelectedSpanToolCalls = selectedSpanToolCalls.length > 0;
+  const selectedObservedToolCalls = selectedSpan
+    ? observedToolCalls.filter(
+        (toolCall) => toolCall.span_id === selectedSpan.id,
+      )
+    : [];
+  const showSelectedSpanToolCalls =
+    selectedSpanToolCalls.length > 0 || selectedObservedToolCalls.length > 0;
   return (
     <>
       <div className="flex flex-col gap-4 xl:flex-row xl:items-start xl:justify-between">
@@ -399,7 +408,8 @@ export function TraceDetailsPage() {
 
                       {trace.spans.map((span, index) => {
                         const isSelected = selectedSpan?.id === span.id;
-                        const spanToolCalls = toolCallsBySpanId.get(span.id) ?? [];
+                        const spanToolCalls =
+                          toolCallsBySpanId.get(span.id) ?? [];
 
                         return (
                           <button
@@ -591,87 +601,170 @@ export function TraceDetailsPage() {
           {selectedSpan && showSelectedSpanToolCalls && (
             <Card>
               <div className="p-5">
-                <h2 className="mb-5 text-sm font-semibold text-white">
-                  Tool Calls for{" "}
-                  {getSpanDisplayName(selectedSpan.name)}
-                </h2>
+                <div className="flex items-start justify-between gap-3">
+                  <div>
+                    <h2 className="text-sm font-semibold text-white">
+                      Tool Activity for {getSpanDisplayName(selectedSpan.name)}
+                    </h2>
+                    <p className="mt-1 text-sm text-slate-400">
+                      Separate what the model asked for from what the app
+                      actually ran.
+                    </p>
+                  </div>
+                </div>
 
-                <div className="space-y-3">
-                  {selectedSpanToolCalls.map((toolCall) => {
-                    const spanIndex = toolCall.span_id
-                      ? spanIndexById.get(toolCall.span_id)
-                      : undefined;
-                    const sourceSpan =
-                      toolCall.span_id && spanIndex !== undefined
-                        ? trace.spans[spanIndex]
-                        : null;
-                    const sourceSpanLabel =
-                      sourceSpan && spanIndex !== undefined
-                        ? getSpanDisplayName(sourceSpan.name)
-                        : "Unknown span";
+                <div className="mt-5 space-y-5">
+                  {selectedSpanToolCalls.length > 0 && (
+                    <div>
+                      <h3 className="mb-3 text-xs font-semibold uppercase tracking-wide text-slate-500">
+                        Provider Tool Usage
+                      </h3>
 
-                    return (
-                      <div
-                        className="rounded-lg border border-app-border bg-white/[0.03] p-4"
-                        key={toolCall.id}
-                      >
-                        <div className="flex flex-wrap items-center justify-between gap-3">
-                          <div>
-                            <p className="text-sm font-medium text-slate-100">
-                              {toolCall.tool_name}
-                            </p>
-                            <p className="mt-1 text-xs text-slate-500">
-                              {formatDateTime(toolCall.created_at)}
-                            </p>
-                            <p className="mt-2 text-xs text-slate-400">
-                              From span{" "}
-                              <span className="text-slate-200">
-                                {sourceSpanLabel}
-                              </span>
-                            </p>
+                      <div className="space-y-3">
+                        {selectedSpanToolCalls.map((toolCall) => (
+                          <div
+                            className="rounded-lg border border-app-border bg-white/[0.03] p-4"
+                            key={toolCall.id}
+                          >
+                            <div className="flex flex-wrap items-center justify-between gap-3">
+                              <div>
+                                <p className="text-sm font-medium text-slate-100">
+                                  {toolCall.tool_name}
+                                </p>
+                                <p className="mt-1 text-xs text-slate-500">
+                                  The model requested this tool in the selected
+                                  span.
+                                </p>
+                              </div>
+
+                              <StatusBadge
+                                status={
+                                  toolCall.status as
+                                    | "success"
+                                    | "error"
+                                    | "timeout"
+                                    | "in-progress"
+                                    | "canceled"
+                                }
+                              />
+                            </div>
+
+                            <div className="mt-4 grid gap-3 sm:grid-cols-2">
+                              <div className="rounded-lg border border-app-border bg-app-bg p-3">
+                                <p className="text-xs uppercase tracking-wide text-slate-500">
+                                  Source
+                                </p>
+                                <p className="mt-2 text-sm text-slate-100">
+                                  {toolCall.tool_call_source}
+                                </p>
+                              </div>
+
+                              <div className="rounded-lg border border-app-border bg-app-bg p-3">
+                                <p className="text-xs uppercase tracking-wide text-slate-500">
+                                  Duration
+                                </p>
+                                <p className="mt-2 text-sm text-slate-100">
+                                  {formatLatency(toolCall.latency_ms)}
+                                </p>
+                              </div>
+                            </div>
+
+                            {toolCall.input_payload && (
+                              <div className="mt-4">
+                                <p className="mb-2 text-xs uppercase tracking-wide text-slate-500">
+                                  Arguments
+                                </p>
+                                <pre className="max-h-56 overflow-auto whitespace-pre-wrap rounded-lg border border-app-border bg-app-bg p-3 text-sm text-slate-300">
+                                  {toolCall.input_payload}
+                                </pre>
+                              </div>
+                            )}
                           </div>
-                          <StatusBadge
-                            status={
-                              toolCall.status as
-                                | "success"
-                                | "error"
-                                | "timeout"
-                                | "in-progress"
-                                | "canceled"
-                            }
-                          />
-                        </div>
-
-                        <div className="mt-4 grid gap-3 text-sm sm:grid-cols-3">
-                          <span className="text-slate-400">
-                            Duration{" "}
-                            <span className="ml-2 text-slate-100">
-                              {formatLatency(toolCall.latency_ms)}
-                            </span>
-                          </span>
-                          <span className="text-slate-400">
-                            Status{" "}
-                            <span className="ml-2 text-slate-100">
-                              {toolCall.status}
-                            </span>
-                          </span>
-                        </div>
-
-                        <div className="mt-4 space-y-4">
-                          <TextBlock
-                            title="Input Payload"
-                            value={toolCall.input_payload}
-                            emptyTitle="No tool input payload available."
-                          />
-                          <TextBlock
-                            title="Output Payload"
-                            value={toolCall.output_payload}
-                            emptyTitle="No tool output payload available."
-                          />
-                        </div>
+                        ))}
                       </div>
-                    );
-                  })}
+                    </div>
+                  )}
+
+                  {selectedObservedToolCalls.length > 0 && (
+                    <div>
+                      <h3 className="mb-3 text-xs font-semibold uppercase tracking-wide text-slate-500">
+                        Observed Tool Execution
+                      </h3>
+
+                      <div className="space-y-3">
+                        {selectedObservedToolCalls.map((toolCall) => (
+                          <div
+                            className="rounded-lg border border-app-border bg-white/[0.03] p-4"
+                            key={toolCall.id}
+                          >
+                            <div className="flex flex-wrap items-center justify-between gap-3">
+                              <div>
+                                <p className="text-sm font-medium text-slate-100">
+                                  {toolCall.tool_name}
+                                </p>
+                                <p className="mt-1 text-xs text-slate-500">
+                                  Your app actually executed this tool.
+                                </p>
+                              </div>
+
+                              <StatusBadge
+                                status={
+                                  toolCall.status as
+                                    | "success"
+                                    | "error"
+                                    | "timeout"
+                                    | "in-progress"
+                                    | "canceled"
+                                }
+                              />
+                            </div>
+
+                            <div className="mt-4 grid gap-3 sm:grid-cols-2">
+                              <div className="rounded-lg border border-app-border bg-app-bg p-3">
+                                <p className="text-xs uppercase tracking-wide text-slate-500">
+                                  Source
+                                </p>
+                                <p className="mt-2 text-sm text-slate-100">
+                                  {toolCall.tool_call_source}
+                                </p>
+                              </div>
+
+                              <div className="rounded-lg border border-app-border bg-app-bg p-3">
+                                <p className="text-xs uppercase tracking-wide text-slate-500">
+                                  Duration
+                                </p>
+                                <p className="mt-2 text-sm text-slate-100">
+                                  {formatLatency(toolCall.latency_ms)}
+                                </p>
+                              </div>
+                            </div>
+
+                            {toolCall.input_payload && (
+                              <div className="mt-4">
+                                <p className="mb-2 text-xs uppercase tracking-wide text-slate-500">
+                                  Input
+                                </p>
+                                <pre className="max-h-56 overflow-auto whitespace-pre-wrap rounded-lg border border-app-border bg-app-bg p-3 text-sm text-slate-300">
+                                  {toolCall.input_payload}
+                                </pre>
+                              </div>
+                            )}
+
+                            {toolCall.output_payload && (
+                              <div className="mt-4">
+                                <p className="mb-2 text-xs uppercase tracking-wide text-slate-500">
+                                  Output
+                                </p>
+                                <pre className="max-h-56 overflow-auto whitespace-pre-wrap rounded-lg border border-app-border bg-app-bg p-3 text-sm text-slate-300">
+                                  {toolCall.output_payload}
+                                </pre>
+                              </div>
+                            )}
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  )}
                 </div>
               </div>
             </Card>

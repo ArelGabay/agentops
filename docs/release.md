@@ -217,8 +217,9 @@ The trace details page shows:
 - spans table
 - span-level token usage and cost for wrapped provider calls
 - provider names and raw provider statuses where available
+- tool activity grouped into provider-requested usage and observed tool execution
 - tool-call cards linked to the span that requested them
-- real observed tool duration when the SDK tool decorator is used
+- real observed tool duration when an observed execution record is attached to that span
 - provider-declared tool usage metadata when a wrapped provider returns tool-call data
 - selected span details
 - honest empty states for unsupported data

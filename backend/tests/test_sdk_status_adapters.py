@@ -469,6 +469,7 @@ def test_observe_tool_creates_tool_call_inside_observed_trace() -> None:
     assert recording_client.tool_calls[0]["trace_id"] == "trace-test"
     assert recording_client.tool_calls[0]["span_id"] is None
     assert recording_client.tool_calls[0]["tool_name"] == "get_weather"
+    assert recording_client.tool_calls[0]["tool_call_source"] == "observed"
     assert recording_client.tool_calls[0]["status"] == "success"
     assert recording_client.tool_calls[0]["input_payload"] == "args=('Tel Aviv',)"
     assert recording_client.tool_calls[0]["output_payload"] == "31C and sunny"
@@ -496,6 +497,7 @@ def test_observe_tool_marks_tool_call_as_error_when_tool_fails() -> None:
     assert recording_client.tool_calls[0]["trace_id"] == "trace-test"
     assert recording_client.tool_calls[0]["span_id"] is None
     assert recording_client.tool_calls[0]["tool_name"] == "get_weather"
+    assert recording_client.tool_calls[0]["tool_call_source"] == "observed"
     assert recording_client.tool_calls[0]["status"] == "error"
     assert recording_client.tool_calls[0]["input_payload"] == "args=('Tel Aviv',)"
     assert recording_client.tool_calls[0]["output_payload"] == "weather api failed"
@@ -637,6 +639,7 @@ def test_observe_tool_runs_in_trace_before_provider_span_starts() -> None:
     assert len(recording_client.tool_calls) == 1
     assert recording_client.tool_calls[0]["trace_id"] == "trace-test"
     assert recording_client.tool_calls[0]["span_id"] is None
+    assert recording_client.tool_calls[0]["tool_call_source"] == "observed"
 
 
 def test_wrap_openai_creates_tool_calls_inside_observed_trace() -> None:
@@ -674,6 +677,7 @@ def test_wrap_openai_creates_tool_calls_inside_observed_trace() -> None:
     assert recording_client.tool_calls[0]["trace_id"] == "trace-test"
     assert recording_client.tool_calls[0]["span_id"] == "span-test"
     assert recording_client.tool_calls[0]["tool_name"] == "get_weather"
+    assert recording_client.tool_calls[0]["tool_call_source"] == "provider_declared"
     assert recording_client.tool_calls[0]["status"] == "success"
     assert (
         recording_client.tool_calls[0]["input_payload"]
@@ -823,6 +827,7 @@ def test_wrap_anthropic_creates_tool_calls_inside_observed_trace() -> None:
     assert recording_client.tool_calls[0]["trace_id"] == "trace-test"
     assert recording_client.tool_calls[0]["span_id"] == "span-test"
     assert recording_client.tool_calls[0]["tool_name"] == "get_weather"
+    assert recording_client.tool_calls[0]["tool_call_source"] == "provider_declared"
     assert recording_client.tool_calls[0]["status"] == "success"
     assert recording_client.tool_calls[0]["input_payload"] == "{'city': 'Tel Aviv'}"
 
@@ -965,6 +970,7 @@ def test_wrap_gemini_creates_tool_calls_inside_observed_trace() -> None:
     assert recording_client.tool_calls[0]["trace_id"] == "trace-test"
     assert recording_client.tool_calls[0]["span_id"] == "span-test"
     assert recording_client.tool_calls[0]["tool_name"] == "get_weather"
+    assert recording_client.tool_calls[0]["tool_call_source"] == "provider_declared"
     assert recording_client.tool_calls[0]["status"] == "success"
     assert recording_client.tool_calls[0]["input_payload"] == "{'city': 'Tel Aviv'}"
 

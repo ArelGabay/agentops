@@ -334,6 +334,7 @@ def test_create_tool_call_returns_201_when_trace_exists(
         json={
             "trace_id": "trace-test",
             "tool_name": "get_weather",
+            "tool_call_source": "observed",
             "status": "success",
             "input_payload": '{"city":"Tel Aviv"}',
             "output_payload": '{"temperature":31}',
@@ -345,6 +346,7 @@ def test_create_tool_call_returns_201_when_trace_exists(
     data = response.json()
     assert data["trace_id"] == "trace-test"
     assert data["tool_name"] == "get_weather"
+    assert data["tool_call_source"] == "observed"
     assert data["status"] == "success"
     assert data["input_payload"] == '{"city":"Tel Aviv"}'
     assert data["output_payload"] == '{"temperature":31}'
@@ -357,6 +359,7 @@ def test_create_tool_call_returns_201_when_trace_exists(
     )
     assert created_tool_call.trace_id == "trace-test"
     assert created_tool_call.tool_name == "get_weather"
+    assert created_tool_call.tool_call_source == "observed"
     assert created_tool_call.status == "success"
 
 
@@ -369,6 +372,7 @@ def test_get_trace_detail_returns_tool_calls(
     tool_call = ToolCall(
         trace_id="trace-test",
         tool_name="get_weather",
+        tool_call_source="provider_declared",
         status="success",
         input_payload='{"city":"Tel Aviv"}',
         output_payload='{"temperature":31}',
@@ -384,6 +388,7 @@ def test_get_trace_detail_returns_tool_calls(
     assert "tool_calls" in data
     assert len(data["tool_calls"]) == 1
     assert data["tool_calls"][0]["tool_name"] == "get_weather"
+    assert data["tool_calls"][0]["tool_call_source"] == "provider_declared"
     assert data["tool_calls"][0]["status"] == "success"
     assert data["tool_calls"][0]["input_payload"] == '{"city":"Tel Aviv"}'
     assert data["tool_calls"][0]["output_payload"] == '{"temperature":31}'

@@ -64,6 +64,7 @@ def wrap_openai(client: Any) -> Any:
                 trace_id=trace_id,
                 span_id=span.id,
                 tool_name=tool_call["tool_name"],
+                tool_call_source="provider_declared",
                 status=(
                     observed_tool_result["status"]
                     if observed_tool_result is not None
@@ -154,6 +155,7 @@ def wrap_anthropic(client: Any) -> Any:
                 trace_id=trace_id,
                 span_id=span.id,
                 tool_name=tool_call["tool_name"],
+                tool_call_source="provider_declared",
                 status=(
                     observed_tool_result["status"]
                     if observed_tool_result is not None
@@ -244,6 +246,7 @@ def wrap_gemini(client: Any) -> Any:
                 trace_id=trace_id,
                 span_id=span.id,
                 tool_name=tool_call["tool_name"],
+                tool_call_source="provider_declared",
                 status=(
                     observed_tool_result["status"]
                     if observed_tool_result is not None

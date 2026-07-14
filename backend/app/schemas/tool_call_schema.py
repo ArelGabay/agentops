@@ -12,6 +12,7 @@ class ToolCallCreate(BaseModel):
     span_id: str | None = None
 
     tool_name: str
+    tool_call_source: Literal["observed", "provider_declared"]
     status: Literal["success", "error", "timeout", "canceled", "in-progress"]
 
     input_payload: str | None = None
@@ -25,6 +26,7 @@ class ToolCallResponse(BaseModel):
     span_id: str | None = None
 
     tool_name: str
+    tool_call_source: str
     status: str
 
     input_payload: str | None = None

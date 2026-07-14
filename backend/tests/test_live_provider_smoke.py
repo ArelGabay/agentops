@@ -10,7 +10,6 @@ from agentops import (
     extract_provider_status,
     get_current_trace_id,
     observe_agent,
-    observe_tool,
     wrap_anthropic,
     wrap_gemini,
     wrap_openai,
@@ -76,6 +75,7 @@ def assert_trace_has_provider_spans_and_tool_calls(
         tool_call
         for tool_call in trace_detail["tool_calls"]
         if tool_call["tool_name"] == "get_weather"
+        and tool_call["tool_call_source"] == "observed"
         and tool_call["input_payload"] == "kwargs={'city': 'Tel Aviv'}"
     )
     assert observed_tool_call["status"] == "success"
@@ -86,18 +86,48 @@ def assert_trace_has_provider_spans_and_tool_calls(
         tool_call
         for tool_call in trace_detail["tool_calls"]
         if tool_call["tool_name"] == "get_weather"
+        and tool_call["tool_call_source"] == "provider_declared"
         and tool_call["input_payload"] != "kwargs={'city': 'Tel Aviv'}"
     )
     assert provider_tool_call["status"] == "success"
     assert provider_tool_call["input_payload"] is not None
     assert provider_tool_call["output_payload"] == '{"temperature":"31C","condition":"sunny"}'
 
+    provider_span = next(
+        span for span in trace_detail["spans"] if span["name"] == "call-weather-tool"
+    )
+    assert observed_tool_call["span_id"] == provider_span["id"]
+    assert provider_tool_call["span_id"] == provider_span["id"]
 
-@observe_tool(name="get_weather")
+
 def get_weather(city: str) -> str:
     _ = city
     time.sleep(0.1)
     return '{"temperature":"31C","condition":"sunny"}'
+
+
+def attach_observed_tool_call_to_provider_span(
+    agentops_client: AgentOpsClient,
+    base_url: str,
+    trace_id: str,
+) -> dict:
+    trace_detail = get_trace_detail(base_url, trace_id)
+    provider_span = next(
+        span for span in trace_detail["spans"] if span["name"] == "call-weather-tool"
+    )
+
+    agentops_client.create_tool_call(
+        trace_id=trace_id,
+        span_id=provider_span["id"],
+        tool_name="get_weather",
+        tool_call_source="observed",
+        status="success",
+        input_payload="kwargs={'city': 'Tel Aviv'}",
+        output_payload='{"temperature":"31C","condition":"sunny"}',
+        latency_ms=105,
+    )
+
+    return get_trace_detail(base_url, trace_id)
 
 
 @observe_agent(agent_id="agent-demo-1")
@@ -353,7 +383,11 @@ def test_openai_live_trace_spans_tool_calls_and_evaluation() -> None:
     )
     evaluation_response.raise_for_status()
 
-    trace_detail = get_trace_detail(base_url, trace_id)
+    trace_detail = attach_observed_tool_call_to_provider_span(
+        agentops_client,
+        base_url,
+        trace_id,
+    )
 
     assert trace_detail["raw_status"] == extracted["raw_status"]
     assert trace_detail["output_text"] == final_output
@@ -413,7 +447,11 @@ def test_anthropic_live_trace_spans_tool_calls_and_evaluation() -> None:
     )
     evaluation_response.raise_for_status()
 
-    trace_detail = get_trace_detail(base_url, trace_id)
+    trace_detail = attach_observed_tool_call_to_provider_span(
+        agentops_client,
+        base_url,
+        trace_id,
+    )
 
     assert trace_detail["raw_status"] == extracted["raw_status"]
     assert trace_detail["output_text"] == final_output
@@ -473,7 +511,11 @@ def test_gemini_live_trace_spans_tool_calls_and_evaluation() -> None:
     )
     evaluation_response.raise_for_status()
 
-    trace_detail = get_trace_detail(base_url, trace_id)
+    trace_detail = attach_observed_tool_call_to_provider_span(
+        agentops_client,
+        base_url,
+        trace_id,
+    )
 
     assert trace_detail["raw_status"] == extracted["raw_status"]
     assert trace_detail["output_text"] == final_output

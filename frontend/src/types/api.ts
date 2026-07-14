@@ -51,6 +51,7 @@ export type ToolCallRead = {
   trace_id: string;
   span_id: string | null;
   tool_name: string;
+  tool_call_source: "observed" | "provider_declared";
   status: string;
   input_payload: string | null;
   output_payload: string | null;

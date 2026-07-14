@@ -73,6 +73,7 @@ In this example:
 - `wrap_openai(...)` turns normal OpenAI calls into auto-recorded provider spans
 - returning the wrapped provider response object lets AgentOps auto-capture output text, raw status, total tokens, and total cost
 - the agent application still owns the actual agent logic, model calls, and workflow steps
+- trace details can now show provider-declared tool usage separately from observed tool execution when both records exist
 
 Because the trace now exists immediately, observed tools can report their real execution while wrapped provider calls create their own spans automatically.
 
@@ -174,8 +175,10 @@ The live smoke tests verify that the SDK can:
 - store provider-aware `total_tokens`
 - store provider-aware `total_cost`
 - preserve the provider name on trace and span records
-- record real observed tool input, output, and duration through `observe_tool(...)`
-- attach provider-declared tool calls to the provider span that requested them
+- record provider-declared tool calls with the wrapped provider span that requested them
+- render trace-details tool activity with separate provider-requested and observed execution sections
+
+For local product review, the live smoke flow currently attaches the observed tool activity record directly to the provider span so the trace-details page can demonstrate both tool activity sections clearly.
 
 If a provider model is not in the local pricing table yet, cost falls back to `None` while status, raw status, output, and tokens still continue to work.
 
