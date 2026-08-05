@@ -66,3 +66,24 @@ jobs:
 
       - name: Test frontend
         run: npm run test
+
+  docker:
+    name: Docker
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Validate Docker Compose config
+        run: docker compose config
+
+      - name: Build backend image
+        run: docker build -t agentops-backend:ci ./backend
+
+      - name: Build frontend image
+        run: |
+          docker build \
+            --build-arg VITE_API_BASE_URL=http://127.0.0.1:8000 \
+            -t agentops-frontend:ci \
+            ./frontend
