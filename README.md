@@ -35,6 +35,9 @@ Completed:
 - Provider-aware trace/span display in trace details
 - Tool activity split into provider-requested usage and observed tool execution in trace details
 - Tool-call input, output, and duration display in trace details
+- Dockerized full-stack runtime for Postgres, FastAPI backend, and React frontend
+- AWS deployment foundation for S3/CloudFront frontend, EC2 Docker backend, and RDS PostgreSQL
+- Local Kubernetes manifests for running the app with Postgres, backend, and frontend workloads
 
 Not built yet:
 
@@ -219,6 +222,13 @@ These screenshots are captured from the current running app with backend-backed 
 - Docker Compose
 - GitHub Actions
 
+### Infrastructure
+
+- Docker
+- Nginx static frontend container
+- AWS deployment docs for S3, CloudFront, EC2, and RDS
+- Local Kubernetes manifests
+
 ## Repository Structure
 
 ```txt
@@ -226,6 +236,7 @@ agentops/
   backend/       FastAPI backend
   docs/          planned architecture and database documentation
   frontend/      React TypeScript frontend
+  infra/         Docker, AWS, and Kubernetes deployment foundation
   mockups/       UI reference screenshots
   AGENTS.md      project instructions and architecture rules
   README.md      project documentation
@@ -283,6 +294,8 @@ The local frontend dev server runs at:
 ```txt
 http://127.0.0.1:5173/
 ```
+
+Frontend API configuration is documented in `frontend/.env.example`.
 
 Useful frontend commands:
 
@@ -350,6 +363,56 @@ Expected response:
 ```json
 {"status":"ok","service":"agentops-api","version":"0.1.0"}
 ```
+
+## Full-Stack Docker Runtime
+
+The full local stack can also run through Docker Compose:
+
+```bash
+docker compose build
+docker compose up
+```
+
+Compose runs:
+
+- PostgreSQL on `5432`
+- FastAPI backend on `8000`
+- Nginx-served frontend on `8080`
+
+After the containers are running, apply migrations and seed demo data from the backend container:
+
+```bash
+docker compose exec backend alembic upgrade head
+docker compose exec backend python -m app.utils.seed_demo_data
+```
+
+Open the containerized frontend:
+
+```txt
+http://127.0.0.1:8080
+```
+
+Backend health check:
+
+```bash
+curl http://127.0.0.1:8000/health
+```
+
+## Deployment Foundation
+
+AgentOps now includes deployment infrastructure for portfolio review:
+
+- Dockerfiles for backend and frontend containers
+- AWS docs under `infra/aws/`
+- local Kubernetes manifests under `infra/k8s/`
+
+The AWS path is intentionally low-cost:
+
+- frontend on S3 + CloudFront
+- backend on EC2 running Docker
+- database on RDS PostgreSQL
+
+The Kubernetes path is local-first for now and does not require EKS.
 
 Useful read endpoints:
 

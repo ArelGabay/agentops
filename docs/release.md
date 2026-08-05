@@ -45,6 +45,9 @@ The V2 local review build includes:
 
 - FastAPI backend with MVC structure
 - PostgreSQL database through Docker Compose
+- full-stack Docker Compose runtime for Postgres, backend, and frontend
+- local Kubernetes manifests for review/testing
+- AWS deployment foundation docs for EC2, RDS, S3, and CloudFront
 - React + TypeScript frontend
 - Dashboard with backend aggregation data
 - Agents page with backend-backed summary data
@@ -360,10 +363,46 @@ npm run lint
 npm run test
 ```
 
-Expected backend test result shape:
+Full-stack Docker check:
+
+```bash
+docker compose build
+docker compose up
+```
+
+Expected local Docker URLs:
 
 ```txt
-58 passed, 6 live-provider tests deselected
+frontend: http://127.0.0.1:8080
+backend:  http://127.0.0.1:8000
+```
+
+Local Kubernetes check:
+
+```bash
+kubectl apply -f infra/k8s/
+kubectl get pods -n agentops
+kubectl get services -n agentops
+curl http://127.0.0.1:30081/health
+```
+
+Expected local Kubernetes URLs:
+
+```txt
+frontend: http://127.0.0.1:30080
+backend:  http://127.0.0.1:30081
+```
+
+AWS deployment docs live in:
+
+```txt
+infra/aws/
+```
+
+Expected backend result:
+
+```txt
+Backend tests pass. Live-provider tests are skipped or deselected unless provider env vars are configured.
 ```
 
 Optional live-provider verification:

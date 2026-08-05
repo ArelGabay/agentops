@@ -8,6 +8,15 @@ class Settings(BaseSettings):
     app_name: str = "AgentOps API"
     app_env: str = "development"
     database_url: str
+    cors_allow_origins: str = "http://127.0.0.1:5173,http://localhost:5173"
+
+    @property
+    def cors_origins(self) -> list[str]:
+        return [
+            origin.strip()
+            for origin in self.cors_allow_origins.split(",")
+            if origin.strip()
+        ]
 
     model_config = SettingsConfigDict(
         env_file=".env",

@@ -28,6 +28,24 @@ The API runs at:
 http://127.0.0.1:8000
 ```
 
+## Environment Notes
+
+The backend reads CORS origins from `CORS_ALLOW_ORIGINS`.
+
+For local development:
+
+```env
+CORS_ALLOW_ORIGINS=http://127.0.0.1:5173,http://localhost:5173
+```
+
+For Docker Compose, the frontend runs on port `8080`, so Compose adds those origins too.
+
+For AWS, use the CloudFront or custom frontend domain:
+
+```env
+CORS_ALLOW_ORIGINS=https://replace-with-cloudfront-domain.cloudfront.net
+```
+
 ## Health Check
 
 ```bash
@@ -38,6 +56,27 @@ Expected response:
 
 ```json
 {"status":"ok","service":"agentops-api","version":"0.1.0"}
+```
+
+## Backend Docker Image
+
+From the repository root:
+
+```bash
+docker build -t agentops-backend:local ./backend
+```
+
+Run the full local stack from the repository root:
+
+```bash
+docker compose build
+docker compose up
+```
+
+Then run migrations inside the backend container:
+
+```bash
+docker compose exec backend alembic upgrade head
 ```
 
 ## Dashboard Summary
