@@ -1,70 +1,75 @@
-# AgentOps AWS Deployment Foundation
+# AgentOps AWS Deployment
 
-This folder documents a low-cost AWS deployment path for AgentOps.
+AgentOps has a manually verified AWS backend deployment path.
 
-The current AWS target is intentionally simple:
+## Verified Demo Deployment
 
-- frontend: S3 + CloudFront
-- backend: EC2 running Docker
-- database: RDS PostgreSQL
-- secrets/config: EC2 environment file for now
+The tested AWS flow is:
 
-This milestone does not provision AWS resources automatically. It provides a clear manual deployment path for portfolio review and future automation.
-
-## Why Not EKS Yet
-
-AWS EKS is intentionally out of scope for this milestone.
-
-Reasons:
-
-- EKS adds a fixed control-plane cost
-- local Kubernetes already proves the app can run as Kubernetes workloads
-- EC2 + Docker is cheaper and easier to debug first
-- RDS is a better production database target than running Postgres in a pod
-
-## Deployment Shape
+- backend image stored in a private Amazon ECR repository
+- FastAPI backend running in Docker on Amazon EC2
+- PostgreSQL running in a private container on the same EC2 instance
+- EC2 IAM role used for temporary ECR access
+- database migrations and demo seed data run through Docker Compose
+- local AgentOps SDK successfully sending a trace to the EC2 backend
 
 ```txt
-Browser
-  |
+Developer machine
+  |  push image
   v
-CloudFront + S3
-  |
+Amazon ECR
+  |  pull through EC2 IAM role
   v
-Frontend static files
-  |
-  v
-Backend API on EC2
-  |
-  v
-RDS PostgreSQL
+Amazon EC2
+  |-- FastAPI backend container
+  `-- PostgreSQL container + persistent Docker volume
 ```
+
+The repository provides the deployment files and commands, but it does not
+automatically create AWS resources.
+
+## Future Production Target
+
+The longer-term AWS architecture remains:
+
+- frontend: S3 + CloudFront
+- backend: EC2 or another AWS container service
+- database: RDS PostgreSQL
+- secrets: AWS Secrets Manager
+- HTTPS: custom domain and managed certificate
+
+RDS, S3, CloudFront, HTTPS, and automatic deployment are not part of the
+verified demo yet.
 
 ## Files
 
-- `architecture.md`: explains the AWS layout and what each AWS service does
-- `backend-ec2-deploy.md`: explains how to run the backend on EC2 with Docker
-- `frontend-s3-cloudfront-deploy.md`: explains how to deploy the frontend to S3 + CloudFront
-- `env.example`: example backend environment file for AWS
+- `architecture.md`: verified demo and future production architecture
+- `backend-ec2-deploy.md`: complete ECR and EC2 deployment guide
+- `docker-compose.ec2.yml`: backend and PostgreSQL services for EC2
+- `ec2-demo.env.example`: safe example values for the EC2 Compose deployment
+- `frontend-s3-cloudfront-deploy.md`: future static frontend deployment guide
+- `env.example`: future RDS-backed backend environment example
 
 ## Cost Control
 
-To keep cost low:
+- restrict SSH and API access to your IP
+- use a Free Tier eligible instance while credits are active
+- stop EC2 when the demo is not needed
+- terminate EC2 and delete its EBS volume when the demo is finished
+- monitor the AWS budget and Free Tier credit balance
+- avoid EKS and RDS until their ongoing cost is justified
 
-- stop or terminate EC2 when you are done testing
-- stop/delete RDS when you are done testing
-- avoid EKS for now
-- keep S3/CloudFront usage small
-- do not commit real secrets
+Stopping EC2 stops compute usage, but attached EBS storage remains. Terminating
+the instance with `Delete on termination` enabled removes both the server and
+its root disk.
 
 ## What This Proves
 
-This project now has a real cloud story:
+- container image publishing to private ECR
+- role-based ECR access from EC2
+- Docker Compose deployment on a cloud virtual machine
+- PostgreSQL persistence and Alembic migrations in AWS
+- a real SDK-to-cloud telemetry flow
 
-- Dockerized backend
-- Dockerized frontend
-- AWS deployment plan
-- RDS database target
-- local Kubernetes manifests
-
-The app logic stays the same. We are only adding deployment infrastructure.
+The AgentOps product logic is unchanged. This infrastructure deploys the same
+backend image that is tested locally.

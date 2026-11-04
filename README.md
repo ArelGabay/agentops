@@ -398,21 +398,28 @@ Backend health check:
 curl http://127.0.0.1:8000/health
 ```
 
-## Deployment Foundation
+## Deployment Infrastructure
 
-AgentOps now includes deployment infrastructure for portfolio review:
+AgentOps includes local orchestration and a manually verified AWS backend
+deployment:
 
 - Dockerfiles for backend and frontend containers
-- AWS docs under `infra/aws/`
+- a private backend image published to Amazon ECR
+- a FastAPI backend deployed with Docker Compose on Amazon EC2
+- PostgreSQL running privately on the same EC2 demo instance
+- role-based ECR access with no AWS access keys stored on EC2
+- a verified SDK trace sent from a developer machine to the AWS backend
 - local Kubernetes manifests under `infra/k8s/`
 
-The AWS path is intentionally low-cost:
+The current AWS demo is intentionally small and easy to remove. The future
+production target remains:
 
 - frontend on S3 + CloudFront
 - backend on EC2 running Docker
 - database on RDS PostgreSQL
 
-The Kubernetes path is local-first for now and does not require EKS.
+RDS, S3/CloudFront verification, HTTPS, and automatic AWS deployment are still
+future work. The Kubernetes path is local-first and does not require EKS.
 
 Useful read endpoints:
 

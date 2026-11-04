@@ -1,108 +1,98 @@
 # AWS Architecture
 
-AgentOps can run on AWS with a simple low-cost setup.
+AgentOps currently has a verified AWS demo deployment and a separate future
+production target.
 
-## Services
-
-### Frontend: S3 + CloudFront
-
-The React frontend is built into static files.
-
-Those files are uploaded to S3.
-
-CloudFront sits in front of S3 and gives the app a public HTTPS URL.
-
-Example:
+## Verified Demo Architecture
 
 ```txt
-https://d123456abcdef.cloudfront.net
+Local AgentOps SDK
+  |
+  | HTTP telemetry from an allowed IP
+  v
+EC2 public port 8000
+  |
+  v
+FastAPI backend container
+  |
+  v
+PostgreSQL container + Docker volume
 ```
 
-### Backend: EC2 + Docker
-
-The FastAPI backend runs inside a Docker container on EC2.
-
-EC2 is just a virtual server.
-
-Docker runs the same backend image that works locally.
-
-The backend exposes the API on port `8000`.
-
-Example:
+The backend image reaches EC2 through this path:
 
 ```txt
-http://ec2-public-ip:8000
+Local Docker build
+  |
+  v
+Private Amazon ECR repository
+  |
+  | EC2 IAM role with read-only ECR permission
+  v
+Docker on EC2
 ```
 
-Later this can be improved with:
+### Security Boundaries
 
-- HTTPS
-- domain name
-- load balancer
-- ECS
-- EKS
+- SSH port `22` is restricted to the developer's IP.
+- API port `8000` is restricted to the developer's IP for the demo.
+- PostgreSQL does not publish port `5432` to the internet.
+- EC2 receives temporary AWS permissions through an IAM role.
+- The database password exists only in the private EC2 environment file.
+- No AWS access keys or deployment secrets are committed.
 
-### Database: RDS PostgreSQL
+### Persistence
 
-PostgreSQL should run on RDS in AWS.
+PostgreSQL uses a named Docker volume on the EC2 root disk. Container restarts
+keep the database data. Terminating EC2 deletes the data when its EBS root
+volume has `Delete on termination` enabled.
 
-RDS is managed PostgreSQL.
-
-That means AWS handles the database server, storage, backups, and patching better than running Postgres manually on EC2.
-
-The backend connects to RDS using `DATABASE_URL`.
-
-## Traffic Flow
+## Future Production Architecture
 
 ```txt
-User Browser
+User browser
   |
   v
-CloudFront
+CloudFront + S3 frontend
   |
   v
-S3 Frontend Files
+HTTPS backend endpoint
   |
   v
-EC2 Backend API
+EC2 or managed AWS container service
   |
   v
 RDS PostgreSQL
 ```
 
+RDS would move the database away from the application server and add managed
+backups, patching, and database lifecycle controls. S3 and CloudFront would
+host the built React frontend behind HTTPS.
+
 ## Environment Flow
 
-The frontend needs to know the backend API URL at build time:
+The EC2 demo reads:
 
 ```env
-VITE_API_BASE_URL=http://ec2-public-ip:8000
+ECR_IMAGE_URI=000000000000.dkr.ecr.il-central-1.amazonaws.com/agentops-backend:v1
+POSTGRES_DB=agentops
+POSTGRES_USER=agentops
+POSTGRES_PASSWORD=replace-with-a-private-password
+CORS_ALLOW_ORIGINS=http://localhost:8080
 ```
 
-The backend needs to know the database URL and allowed frontend origin:
+The future frontend build will use:
 
 ```env
-DATABASE_URL=postgresql+psycopg://user:password@rds-endpoint:5432/agentops
-CORS_ALLOW_ORIGINS=https://cloudfront-domain.cloudfront.net
+VITE_API_BASE_URL=https://replace-with-backend-domain
 ```
 
-## Security Groups
+## Not Included Yet
 
-Minimum security group idea:
-
-- CloudFront/S3: public frontend
-- EC2: allow HTTP/API traffic only from the browser for demo
-- RDS: allow PostgreSQL traffic only from EC2
-- SSH: allow only your own IP
-
-## What Is Not Included Yet
-
-This milestone does not include:
-
+- RDS deployment
+- S3 and CloudFront deployment verification
+- HTTPS and custom domain
 - Terraform
-- EKS
-- ECS
-- automatic CI/CD deployment
+- automatic CI/CD deployment to AWS
 - AWS Secrets Manager
-- HTTPS setup for backend
-
-Those can come later.
+- ECS or EKS

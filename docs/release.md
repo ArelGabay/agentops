@@ -47,7 +47,7 @@ The V2 local review build includes:
 - PostgreSQL database through Docker Compose
 - full-stack Docker Compose runtime for Postgres, backend, and frontend
 - local Kubernetes manifests for review/testing
-- AWS deployment foundation docs for EC2, RDS, S3, and CloudFront
+- verified AWS backend deployment through private ECR, EC2, and Docker Compose
 - React + TypeScript frontend
 - Dashboard with backend aggregation data
 - Agents page with backend-backed summary data
